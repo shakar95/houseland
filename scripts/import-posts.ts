@@ -1,10 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 
-const API_URL = 'https://houseland-2kbm.onrender.com';
-const SUPABASE_URL = 'https://dauxpyyuppqcxxhvfyrk.supabase.co';
+const API_URL = process.env.VITE_API_URL || 'https://api.houseland.app';
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://supabase.houseland.app';
 const SUPABASE_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRhdXhweXl1cHBxY3h4aHZmeXJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4MDM4NzAsImV4cCI6MjA5NTM3OTg3MH0.B2IDoSokrnBb7Zfmoc4IxwgQi4poP5esa7sE0Nc2E-4';
+  process.env.VITE_SUPABASE_ANON_KEY ||
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk2MzgzMzQ1LCJleHAiOjE5NTQwNjMzNDV9.mR8mjTuiqbNB6zIWcvgf3i3LuJEJpWvfdBSBcuTBU4E';
 
 async function getAdminToken(): Promise<string> {
   const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
@@ -30,7 +31,7 @@ async function getAdminToken(): Promise<string> {
 async function loadExistingPropertiesMap(): Promise<Map<string, any>> {
   const map = new Map<string, any>();
   try {
-    const res = await fetch(`${API_URL}/api/properties?limit=500`);
+    const res = await fetch(`${API_URL}/api/properties?limit=2000`);
     if (res.ok) {
       const json = await res.json();
       if (Array.isArray(json.data)) {
@@ -48,17 +49,29 @@ function getBestPropertyImages(images: string[]): string[] {
   const seen = new Set<string>();
   const filtered: string[] = [];
 
-  // Sort: non-thumbnails first
-  const sorted = [...images].sort((a, b) => {
-    const aIsThumb = /s160x160|s100x100|s320x320|p32x32|p50x50/i.test(a) ? 1 : 0;
-    const bIsThumb = /s160x160|s100x100|s320x320|p32x32|p50x50/i.test(b) ? 1 : 0;
-    return aIsThumb - bIsThumb;
-  });
-
-  for (const url of sorted) {
+  // NO sorting: Keep EXACT original sequence from Facebook!
+  for (const url of images) {
     if (!url || typeof url !== 'string') continue;
+
+    // RULE 1: Never include profile pictures / avatars (-1/)
+    if (/\/t\d+[\.\-_]\d+-1\//.test(url) || url.includes('-1/')) continue;
+    if (url.includes('122221054478513708')) continue;
+
+    // RULE 2: Never include tiny avatars/icons
+    if (
+      url.includes('p100x100') ||
+      url.includes('p50x50') ||
+      url.includes('p32x32') ||
+      url.includes('p24x24') ||
+      url.includes('p16x16') ||
+      url.includes('s160x160') ||
+      url.includes('s100x100')
+    ) {
+      continue;
+    }
+
     // Extract photo ID
-    const m = url.match(/\/(\d+_\d+_\d+_n\.(?:jpg|png))/i);
+    const m = url.match(/\/(\d+_\d+_\d+_n\.(?:jpg|png|webp|avif))/i);
     const id = m ? m[1] : url.split('?')[0];
     if (!seen.has(id)) {
       seen.add(id);
@@ -179,7 +192,7 @@ async function main() {
       for (const f of files) {
         if (
           f.endsWith('.json') &&
-          (f.includes('houseland_all_posts') || f.includes('houseland_posts'))
+          (f.includes('houseland_all_posts') || f.includes('houseland_posts') || f.includes('fb_properties') || f.includes('fb_new_properties') || f.includes('fb_batch'))
         ) {
           candidates.push(path.join(dir, f));
         }
@@ -194,10 +207,37 @@ async function main() {
     process.exit(1);
   }
 
-  const filePath = candidates[0];
-  console.log(`📂 خوێندنەوەی نوێترین فایل لە: ${filePath}`);
-  const rawData = fs.readFileSync(filePath, 'utf-8');
-  const posts = JSON.parse(rawData);
+  // ئەگەر چەندین بەشی داونلۆدکراو لە ماوەی ٤ کاتژمێری ڕابردوودا هەبوون، هەموویان تێکەڵ بکە
+  const now = Date.now();
+  const recentPartFiles = candidates.filter(
+    (f) =>
+      now - fs.statSync(f).mtimeMs < 4 * 60 * 60 * 1000 &&
+      path.basename(f).startsWith('fb_batch_part_')
+  );
+
+  let posts: any[] = [];
+  if (recentPartFiles.length > 1) {
+    console.log(`📂 ${recentPartFiles.length} بەشی نوێی داونلۆدکراو دۆزرانەوە. هەموویان تێکەڵ دەکرێن...`);
+    const seenCodes = new Set<string>();
+    for (const file of recentPartFiles) {
+      try {
+        const arr = JSON.parse(fs.readFileSync(file, 'utf-8'));
+        if (Array.isArray(arr)) {
+          arr.forEach((p) => {
+            if (p.code && !seenCodes.has(p.code)) {
+              seenCodes.add(p.code);
+              posts.push(p);
+            }
+          });
+        }
+      } catch {}
+    }
+  } else {
+    const filePath = candidates[0];
+    console.log(`📂 خوێندنەوەی نوێترین فایل لە: ${filePath}`);
+    const rawData = fs.readFileSync(filePath, 'utf-8');
+    posts = JSON.parse(rawData);
+  }
 
   if (!Array.isArray(posts) || posts.length === 0) {
     console.error('❌ فایلەکە هیچ پۆستێکی تێدا نییە.');
@@ -216,14 +256,16 @@ async function main() {
   let successCount = 0;
   let updatedCount = 0;
   let skippedCount = 0;
+  const seenInBatch = new Set<string>();
 
   for (let i = 0; i < posts.length; i++) {
     const post = posts[i];
 
-    if (!post.code) {
+    if (!post.code || seenInBatch.has(post.code)) {
       skippedCount++;
       continue;
     }
+    seenInBatch.add(post.code);
 
     const propType = post.propertyType || 'HOUSE';
     const typeKu = TYPE_NAMES_KU[propType] || 'خانوو';
@@ -237,41 +279,97 @@ async function main() {
 
     const existing = existingMap.get(post.code);
     if (existing) {
-      // Update existing property
-      const updateData: any = {
-        title: cleanTitle,
-        propertyType: propType,
-        description: cleanDesc,
-        nearestLandmark: post.nearestLandmark || undefined,
-        videoLink: post.videoLink || undefined,
-      };
+      // پشکنینی ئەوەی ئایا پۆستی نوێ ڤیدیۆیە یان پۆستە کۆنەکە لە داتابەیسدا تێکچوو/بەتاڵ بووە
+      const incomingHasVideo = Boolean(
+        post.videoLink && /\d{6,}/.test(post.videoLink) && !post.videoLink.includes('hashtag')
+      );
+      const isCorruptInDb =
+        existing.images?.some((img: string) => img.includes('unsplash.com') || img.includes('1795513') || img.includes('03fevwc') || img.includes('d92ejxp')) ||
+        !existing.images?.length ||
+        existing.title === 'خانوو — سلێمانی';
 
-      // If existing property had no images or only demo images, upload real images
-      const existingImages = Array.isArray(existing.images) ? existing.images : [];
-      const hasSupabaseImages = existingImages.some((img: string) => img.includes('supabase.co'));
-      if (!hasSupabaseImages && Array.isArray(post.images) && post.images.length > 0) {
-        let finalImages = await uploadImagesToSupabase(post.images, token);
-        if (finalImages.length === 0) finalImages = getBestPropertyImages(post.images);
-        if (finalImages.length > 0) updateData.images = finalImages;
+      if (incomingHasVideo) {
+        console.log(`🎬 پۆستی #${post.code} لە ئەپدا هەیە و لەم پۆستەدا لینکی ڤیدیۆی ڕاستەقینە دۆزرایەوە (${post.videoLink})! نوێ دەکرێتەوە...`);
+        let posterUrl = existing.thumbnailUrl || (existing.images && existing.images[0]) || '';
+
+        // بۆ پۆستی ڤیدیۆ تەنها و تەنها ١ وێنە دەبێتە سەمبنەیل (یەکەم فرەیم/پۆستەر)
+        if (Array.isArray(post.images) && post.images.length > 0) {
+          const uploaded = await uploadImagesToSupabase([post.images[0]], token);
+          if (uploaded.length > 0) posterUrl = uploaded[0];
+        }
+
+        await updateProperty(post.code, {
+          videoLink: post.videoLink,
+          images: posterUrl ? [posterUrl] : [],
+          thumbnailUrl: posterUrl,
+          imageCount: 0,
+        }, token);
+        updatedCount++;
+        console.log(`🎉 [${updatedCount} نوێکراوە] کۆدی #${post.code} لە ئەپدا بوو بە ڤیدیۆ و تەنها سەمبنەیلی فرەیمی یەکەمی بۆ دانرا!`);
+        continue;
       }
 
-      await updateProperty(post.code, updateData, token);
-      updatedCount++;
-      console.log(`🔄 [${i + 1}/${posts.length}] کۆدی #${post.code} نوێکرایەوە -> ${cleanTitle}`);
+      if (isCorruptInDb) {
+        console.log(`🔄 پۆستی #${post.code} پێشتر بە داتای کەم یان وێنەی وەهمی تۆمار کرابوو. بە داتا و وێنەی ڕاستەقینە نوێ دەکرێتەوە...`);
+        let finalImages: string[] = [];
+        if (Array.isArray(post.images) && post.images.length > 0) {
+          finalImages = await uploadImagesToSupabase(post.images, token);
+        }
+        if (finalImages.length === 0 && Array.isArray(post.images) && post.images.length > 0) {
+          finalImages = getBestPropertyImages(post.images);
+        }
+
+        await updateProperty(post.code, {
+          title: cleanTitle,
+          propertyType: propType,
+          neighborhood: location || 'سلێمانی',
+          nearestLandmark: post.nearestLandmark || null,
+          areaSqm: Number(post.areaSqm) || 100,
+          frontageMeters: post.frontageMeters ? Number(post.frontageMeters) : null,
+          facing: post.facing || null,
+          streetWidth: post.streetWidth ? Number(post.streetWidth) : null,
+          price: Number(post.price) || 2,
+          description: cleanDesc,
+          images: finalImages,
+          thumbnailUrl: finalImages.length > 0 ? finalImages[0] : null,
+          imageCount: finalImages.length,
+        }, token);
+        updatedCount++;
+        console.log(`🎉 [${updatedCount} چاککراوە] کۆدی #${post.code} (${cleanTitle}) سەرجەم وێنە و زانیارییە دروستەکانی بۆ نوێکرایەوە!`);
+        continue;
+      }
+
+      skippedCount++;
+      console.log(`⏭️ [${i + 1}/${posts.length}] کۆدی #${post.code} پێشتر لە ناو ئەپەکەدا هەیە -> فەرامۆش کرا.`);
       continue;
     }
 
     // Insert new property
     try {
+      const isVideo = Boolean(
+        post.videoLink && /\d{6,}/.test(post.videoLink) && !post.videoLink.includes('hashtag')
+      );
       let finalImages: string[] = [];
-      if (Array.isArray(post.images) && post.images.length > 0) {
-        finalImages = await uploadImagesToSupabase(post.images, token);
-      }
-      if (finalImages.length === 0 && Array.isArray(post.images) && post.images.length > 0) {
-        finalImages = getBestPropertyImages(post.images);
+
+      if (isVideo) {
+        // پۆستی ڤیدیۆ: تەنها و تەنها ١ وێنەی یەکەم فرەیم ئەپڵۆد دەکرێت
+        if (Array.isArray(post.images) && post.images.length > 0) {
+          finalImages = await uploadImagesToSupabase([post.images[0]], token);
+        }
+        if (finalImages.length === 0 && Array.isArray(post.images) && post.images.length > 0) {
+          finalImages = [post.images[0]];
+        }
+      } else {
+        // پۆستی فۆتۆ: هەموو وێنەکان بە هەمان سکوێنسی پۆستەکە
+        if (Array.isArray(post.images) && post.images.length > 0) {
+          finalImages = await uploadImagesToSupabase(post.images, token);
+        }
+        if (finalImages.length === 0 && Array.isArray(post.images) && post.images.length > 0) {
+          finalImages = getBestPropertyImages(post.images);
+        }
       }
 
-      if (finalImages.length === 0 && !post.videoLink) {
+      if (finalImages.length === 0 && !isVideo) {
         finalImages = [
           'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
         ];
@@ -291,8 +389,10 @@ async function main() {
         price: Number(post.price) || 2,
         currency: 'USD',
         description: cleanDesc,
-        videoLink: post.videoLink || null,
+        videoLink: isVideo ? post.videoLink : null,
         images: finalImages,
+        thumbnailUrl: finalImages.length > 0 ? finalImages[0] : null,
+        imageCount: isVideo ? 0 : finalImages.length,
         status: 'APPROVED',
       };
 
@@ -307,7 +407,7 @@ async function main() {
 
   console.log('\n====================================================');
   console.log(`🏁 کۆتایی هات!`);
-  console.log(`✨ سەرکەوتووانە: ${successCount} موڵکی نوێ زیادکران | ${updatedCount} موڵک نوێکرانەوە.`);
+  console.log(`✨ سەرکەوتووانە: ${successCount} موڵکی نوێ زیادکران | ${skippedCount} موڵک پێشتر لە ناو ئەپدا بوون و فەرامۆشکران.`);
   console.log('====================================================');
 }
 

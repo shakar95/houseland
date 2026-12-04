@@ -1,7 +1,20 @@
 import { getAccessToken } from './supabase';
 import { clearAuthTokenCache, getCachedAuthToken, setCachedAuthToken } from './authTokenCache';
 
-const BASE = import.meta.env.VITE_API_URL ?? '';
+import { Capacitor } from '@capacitor/core';
+
+export const FALLBACK_API_URL = 'https://api.houseland.app';
+
+export const BASE = (
+  import.meta.env.VITE_API_URL ||
+  (Capacitor.isNativePlatform() ? FALLBACK_API_URL : '')
+).replace(/\/+$/, '');
+
+export function resolveApiUrl(path: string): string {
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  return `${BASE}${cleanPath}`;
+}
 
 async function authHeader(): Promise<HeadersInit> {
   const cached = getCachedAuthToken();
