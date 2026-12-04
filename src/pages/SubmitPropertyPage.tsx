@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, clearApiCache } from '@/lib/api';
+import { api, clearApiCache, resolveApiUrl } from '@/lib/api';
 import { Link } from 'react-router-dom';
 import { signInWithGoogle } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
@@ -400,7 +400,7 @@ export function SubmitPropertyPage() {
             const val = e.target.value.trim();
             if (val && (val.includes('facebook.com/share/') || val.includes('fb.watch/'))) {
               try {
-                const res = await fetch(`/api/resolve-video-url?url=${encodeURIComponent(val)}`);
+                const res = await fetch(resolveApiUrl(`/api/resolve-video-url?url=${encodeURIComponent(val)}`));
                 const data = await res.json();
                 if (data?.resolvedUrl) {
                   setForm((prev) => ({ ...prev, videoLink: data.resolvedUrl }));

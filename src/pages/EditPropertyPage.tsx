@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Trash2, X, Save, AlertTriangle, ExternalLink, ChevronRight, ChevronLeft } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, resolveApiUrl } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useNeighborhoods, getNeighborhoodLabelByName } from '@/hooks/useNeighborhoods';
@@ -630,7 +630,7 @@ export function EditPropertyPage() {
               const val = e.target.value.trim();
               if (val && (val.includes('facebook.com/share/') || val.includes('fb.watch/'))) {
                 try {
-                  const res = await fetch(`/api/resolve-video-url?url=${encodeURIComponent(val)}`);
+                  const res = await fetch(resolveApiUrl(`/api/resolve-video-url?url=${encodeURIComponent(val)}`));
                   const data = await res.json();
                   if (data?.resolvedUrl) {
                     setForm((prev) => ({ ...prev, videoLink: data.resolvedUrl }));

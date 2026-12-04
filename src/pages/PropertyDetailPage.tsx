@@ -49,11 +49,11 @@ function TeamContactModal({ isOpen, onClose, title }: {
   if (!isOpen) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-royal-950/80 backdrop-blur-sm p-4"
+      className="modal-safe-overlay--bottom"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-3xl border border-royal-700 bg-gradient-to-b from-royal-900 to-royal-950 shadow-2xl overflow-hidden"
+        className="modal-safe-card w-full max-w-sm rounded-3xl border border-royal-700 bg-gradient-to-b from-royal-900 to-royal-950 shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -479,8 +479,8 @@ export function PropertyDetailPage() {
 
       {/* Admin Attach / Edit Owner Modal */}
       {showOwnerModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-royal-950/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl border border-royal-700 bg-gradient-to-b from-royal-900 to-royal-950 p-6 shadow-2xl space-y-4">
+        <div className="modal-safe-overlay">
+          <div className="modal-safe-card w-full max-w-lg rounded-3xl border border-royal-700 bg-gradient-to-b from-royal-900 to-royal-950 p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-royal-800 pb-3">
               <div className="flex items-center gap-2">
                 <UserCheck className="h-5 w-5 text-gold-400" />

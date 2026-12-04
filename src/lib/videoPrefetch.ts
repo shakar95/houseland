@@ -1,4 +1,5 @@
 import { parseVideoLink } from '@/lib/videoEmbed';
+import { resolveApiUrl } from '@/lib/api';
 
 const resolvedCache = new Map<string, string>();
 const warmed = new Set<string>();
@@ -24,7 +25,7 @@ export async function prefetchPropertyVideo(rawUrl: string | null | undefined) {
   let resolved = url;
   if (url.includes('facebook.com/share/') || url.includes('fb.watch/')) {
     try {
-      const res = await fetch(`/api/resolve-video-url?url=${encodeURIComponent(url)}`);
+      const res = await fetch(resolveApiUrl(`/api/resolve-video-url?url=${encodeURIComponent(url)}`));
       const data = await res.json();
       if (data?.resolvedUrl) {
         resolved = data.resolvedUrl;

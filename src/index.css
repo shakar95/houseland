@@ -153,6 +153,19 @@ html[dir='rtl'] * {
   padding-top: max(0.55rem, env(safe-area-inset-top));
 }
 
+.dashboard-mobile-header {
+  @apply sticky top-0 z-40 w-full border-b border-royal-800/80 bg-royal-950/95 pb-2 backdrop-blur-2xl lg:hidden;
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+.dashboard-safe-layout {
+  padding-bottom: max(2rem, calc(1.5rem + env(safe-area-inset-bottom)));
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
 .app-main {
   @apply flex-1 overflow-y-auto px-4;
   padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
@@ -360,6 +373,9 @@ html[dir='rtl'] * {
 
 .filter-popup-card {
   @apply relative w-full max-w-sm rounded-3xl border border-royal-700/60 bg-gradient-to-b from-royal-900 to-royal-950 p-4 shadow-2xl shadow-black/50;
+  max-height: calc(100dvh - max(2rem, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 1.5rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   transform: translate3d(0, 100%, 0);
   opacity: 0;
   transition:
@@ -1222,6 +1238,9 @@ html[dir='rtl'] .app-menu-panel {
 
 .signin-modal-card {
   @apply relative w-full max-w-sm rounded-3xl border border-royal-700/60 bg-gradient-to-b from-royal-900 to-royal-950 p-5 shadow-2xl shadow-black/50;
+  max-height: calc(100dvh - max(2rem, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 1.5rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   transform: translate3d(0, 100%, 0) scale(0.96);
   opacity: 0;
   transition:
@@ -1239,3 +1258,95 @@ html[dir='rtl'] .app-menu-panel {
   transform: translate3d(0, 0, 0) scale(1) !important;
   opacity: 1;
 }
+
+/* ——— Safe Area Modals & Dialogs ——— */
+.modal-safe-overlay {
+  @apply fixed inset-0 z-50 flex items-center justify-center bg-royal-950/80 backdrop-blur-sm;
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+.modal-safe-overlay--bottom {
+  @apply fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-royal-950/80 backdrop-blur-sm;
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+.modal-safe-card {
+  max-height: calc(100dvh - max(2.5rem, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 1.5rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ==========================================================================
+   SCROLLBAR MANAGEMENT:
+   - In Capacitor / Mobile Native App: Completely hide scrollbars
+   - On Web & Desktop: Show sleek, themed scroll indicator
+   ========================================================================== */
+
+/* 1. Mobile touch / phone screen: hide scrollbars on shell containers so it feels like a native app */
+@media (max-width: 639px) {
+  .app-main::-webkit-scrollbar,
+  .app-shell::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  html::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+  .app-main,
+  .app-shell {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+}
+
+/* 2. Capacitor / Native Mobile App: completely disable all scroll indicators on every element */
+html.is-native,
+html.is-native body,
+html.is-native #root,
+html.is-native * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html.is-native ::-webkit-scrollbar,
+html.is-native *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+/* 3. Web & Desktop: sleek, themed scrollbar indicator (only on web and desktop) */
+@media (min-width: 640px) {
+  html:not(.is-native) {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 160, 23, 0.35) rgba(6, 13, 31, 0.6);
+  }
+
+  html:not(.is-native) *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  html:not(.is-native) *::-webkit-scrollbar-track {
+    background: rgba(6, 13, 31, 0.6);
+  }
+
+  html:not(.is-native) *::-webkit-scrollbar-thumb {
+    background: rgba(212, 160, 23, 0.3);
+    border-radius: 9999px;
+    border: 2px solid rgba(6, 13, 31, 0.6);
+    transition: background 0.2s ease;
+  }
+
+  html:not(.is-native) *::-webkit-scrollbar-thumb:hover {
+    background: rgba(212, 160, 23, 0.6);
+  }
+}
+

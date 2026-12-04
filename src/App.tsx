@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { initNativeApp } from '@/lib/nativeBridge';
 import { AuthProvider } from '@/context/AuthContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { Layout } from '@/components/layout/Layout';
@@ -18,6 +20,10 @@ import { StaffPage } from '@/pages/dashboard/StaffPage';
 import { SettingsPage } from '@/pages/dashboard/SettingsPage';
 
 export default function App() {
+  useEffect(() => {
+    initNativeApp();
+  }, []);
+
   return (
     <LanguageProvider>
       <AuthProvider>

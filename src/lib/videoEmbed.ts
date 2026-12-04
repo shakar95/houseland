@@ -62,6 +62,12 @@ function cleanFacebookUrl(raw: string): string {
 function extractFacebookEmbed(url: string): string | null {
   if (url.includes('facebook.com') || url.includes('fb.watch')) {
     const cleaned = cleanFacebookUrl(url);
+    // Must contain numeric video or reel ID, or fb.watch shortlink
+    const hasValidId =
+      /\/(?:reel|videos)\/(\d{6,})/i.test(cleaned) ||
+      /[?&]v=(\d{6,})/i.test(cleaned) ||
+      /fb\.watch\/[\w-]+/i.test(cleaned);
+    if (!hasValidId) return null;
     return encodeURIComponent(cleaned);
   }
   return null;

@@ -1168,8 +1168,8 @@ export function CrmPage() {
 
       {/* MODAL 1: ADD NEW CLIENT / REQUEST (WITH CONTACT PICKER) */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-royal-950/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-royal-700 bg-gradient-to-b from-royal-900 to-royal-950 p-6 shadow-2xl space-y-4">
+        <div className="modal-safe-overlay">
+          <div className="modal-safe-card w-full max-w-md rounded-3xl border border-royal-700 bg-gradient-to-b from-royal-900 to-royal-950 p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-royal-800 pb-3">
               <div className="flex items-center gap-2">
                 <UserPlus className="h-5 w-5 text-gold-400" />
@@ -1471,8 +1471,8 @@ export function CrmPage() {
 
       {/* MODAL 3: FAST ADD CONTACT (NAME & PHONE ONLY) */}
       {showAddContactModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-royal-950/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-3xl border border-gold-500/30 bg-gradient-to-b from-royal-900 to-royal-950 p-6 shadow-2xl space-y-4">
+        <div className="modal-safe-overlay">
+          <div className="modal-safe-card w-full max-w-sm rounded-3xl border border-gold-500/30 bg-gradient-to-b from-royal-900 to-royal-950 p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-royal-800 pb-3">
               <div className="flex items-center gap-2">
                 <BookUser className="h-5 w-5 text-gold-400" />
@@ -1538,8 +1538,8 @@ export function CrmPage() {
 
       {/* MODAL 2: WHATSAPP AUTOMATED MESSAGING & STAFF NOTIFICATION */}
       {activeMessageModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-royal-950/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl border border-royal-700 bg-gradient-to-b from-royal-900 to-royal-950 p-6 shadow-2xl space-y-4">
+        <div className="modal-safe-overlay">
+          <div className="modal-safe-card w-full max-w-lg rounded-3xl border border-royal-700 bg-gradient-to-b from-royal-900 to-royal-950 p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-royal-800 pb-3">
               <div className="flex items-center gap-2">
                 <MessageCircle className="h-5 w-5 text-emerald-400" />

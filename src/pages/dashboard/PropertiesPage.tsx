@@ -776,8 +776,8 @@ export function PropertiesPage() {
 
       {/* Contract Generator Modal / Overlay */}
       {showContractModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-royal-950/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-royal-700 bg-gradient-to-b from-royal-900 to-royal-950 p-6 shadow-2xl space-y-4">
+        <div className="modal-safe-overlay">
+          <div className="modal-safe-card w-full max-w-md rounded-3xl border border-royal-700 bg-gradient-to-b from-royal-900 to-royal-950 p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-royal-800 pb-3">
               <div className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-gold-400" />

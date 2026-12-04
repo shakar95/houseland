@@ -4,7 +4,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { VideoEmbed } from '@/components/VideoEmbed';
 import { PropertyImageLightbox } from '@/components/PropertyImageLightbox';
 import { prefetchPropertyVideo } from '@/lib/videoPrefetch';
-import { resolveThumbnailUrl } from '@/lib/media';
+import { resolveThumbnailUrl, isRealVideoUrl } from '@/lib/media';
 
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200';
@@ -23,7 +23,7 @@ type Props = {
 
 function buildSlides(images: string[], videoUrl?: string | null, imageCount?: number): Slide[] {
   const all = images.filter(Boolean).map((u) => u.replace(/&amp;/gi, '&'));
-  const url = videoUrl?.trim();
+  const url = isRealVideoUrl(videoUrl) ? videoUrl?.trim() : null;
 
   // If there is a video and the post does not have a separate multi-image photo gallery
   // (e.g. imageCount is 0, or all.length <= 1, or images only hold the generated video poster)
@@ -362,6 +362,14 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
                         toggleVideoFullscreen();
                       }}
                       className="absolute top-3 start-3 z-30 pointer-events-auto inline-flex items-center justify-center h-8 w-8 rounded-full bg-royal-950/90 text-white border border-white/25 shadow-lg backdrop-blur-md hover:bg-royal-900 active:scale-95 transition-all"
+                      style={
+                        isVideoFullscreen
+                          ? {
+                              top: 'max(0.75rem, env(safe-area-inset-top))',
+                              insetInlineStart: 'max(0.75rem, env(safe-area-inset-left))',
+                            }
+                          : undefined
+                      }
                       aria-label={isVideoFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
                       title={isVideoFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
                     >

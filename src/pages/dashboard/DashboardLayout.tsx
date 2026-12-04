@@ -47,9 +47,9 @@ export function DashboardLayout() {
   const BackIcon = rtl ? ChevronRight : ChevronLeft;
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] w-full max-w-7xl flex-col lg:flex-row lg:gap-8 lg:px-6 lg:py-8">
-      {/* Mobile Sticky Header & Horizontal Tabs Navigation */}
-      <div className="sticky top-0 z-40 w-full border-b border-royal-800/80 bg-royal-950/95 px-4 pt-3 pb-2 backdrop-blur-2xl lg:hidden">
+    <div className="mx-auto flex min-h-[100dvh] w-full max-w-7xl flex-col lg:flex-row lg:gap-8 lg:px-6 lg:py-8 dashboard-safe-layout">
+      {/* Mobile Sticky Header & Horizontal Tabs Navigation with Safe Notch */}
+      <div className="dashboard-mobile-header">
         <div className="flex items-center justify-between gap-3 pb-2.5">
           <div className="flex items-center gap-2">
             <Link

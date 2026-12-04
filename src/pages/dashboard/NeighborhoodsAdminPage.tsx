@@ -36,8 +36,8 @@ export function EditNeighborhoodModal({
   const previewKu = (editForm.nameKu || editForm.name).trim();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <form onSubmit={handleSubmit} className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-royal-700 bg-royal-950 p-6 shadow-2xl">
+    <div className="modal-safe-overlay">
+      <form onSubmit={handleSubmit} className="modal-safe-card w-full max-w-md rounded-2xl border border-royal-700 bg-royal-950 p-6 shadow-2xl">
         <h2 className="mb-4 text-xl font-bold text-gold-400">
           {isCreate ? 'Add Neighborhood' : 'Edit Neighborhood'}
         </h2>
@@ -543,8 +543,8 @@ export function NeighborhoodsAdminPage() {
       )}
 
       {mergeGroup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-gold-500/50 bg-royal-950 p-6 shadow-2xl">
+        <div className="modal-safe-overlay">
+          <div className="modal-safe-card w-full max-w-lg rounded-2xl border border-gold-500/50 bg-royal-950 p-6 shadow-2xl">
             <h2 className="mb-1 text-xl font-bold text-gold-400">Merge Neighborhoods</h2>
             <p className="mb-4 text-sm text-royal-300">
               Select the primary neighborhood. Duplicates will be deleted, their properties moved to primary, and their names saved as aliases.

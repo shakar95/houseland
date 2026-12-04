@@ -12,3 +12,19 @@ Readme.txt
 .chrome-session/
 houseland_posts.json
 houseland_photos.json
+
+# Android / Capacitor
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/
+*.keystore
+*.jks
+key.properties
+
+# iOS / Capacitor
+ios/App/Pods/
+ios/App/build/
+ios/App/App/public/
+ios/DerivedData/
