@@ -5,7 +5,7 @@ import path from 'path';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const apiTarget = env.VITE_API_URL || (env.DATABASE_URL ? `http://localhost:${env.PORT || '3002'}` : 'https://houseland-2kbm.onrender.com');
+  const apiTarget = env.VITE_API_URL || (env.DATABASE_URL ? `http://localhost:${env.PORT || '3002'}` : 'https://api.houseland.app');
 
   return {
     plugins: [react(), tailwindcss()],

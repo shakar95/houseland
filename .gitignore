@@ -3,6 +3,8 @@ node_modules_backup_*
 dist
 dist-server
 .env
+.env.*
+!.env.example
 *.local
 .DS_Store
 prisma/*.db

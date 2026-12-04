@@ -3,10 +3,10 @@
  * and update the `floors` field for each property.
  */
 
-const API_URL = 'https://houseland-2kbm.onrender.com';
-const SUPABASE_URL = 'https://dauxpyyuppqcxxhvfyrk.supabase.co';
+const API_URL = 'https://api.houseland.app';
+const SUPABASE_URL = 'https://supabase.houseland.app';
 const SUPABASE_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRhdXhweXl1cHBxY3h4aHZmeXJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4MDM4NzAsImV4cCI6MjA5NTM3OTg3MH0.B2IDoSokrnBb7Zfmoc4IxwgQi4poP5esa7sE0Nc2E-4';
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk2MzgzMzQ1LCJleHAiOjE5NTQwNjMzNDV9.mR8mjTuiqbNB6zIWcvgf3i3LuJEJpWvfdBSBcuTBU4E';
 
 const kurdishNumberWords: Record<string, number> = {
   'یەک': 1,

@@ -4,7 +4,7 @@ import fs from 'fs';
 
 const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const USER_DATA_DIR = path.resolve(process.cwd(), '.chrome-session');
-const API_URL = 'https://houseland-2kbm.onrender.com';
+const API_URL = 'https://api.houseland.app';
 const PAGE_URL = 'https://www.facebook.com/HouselandRealEstat';
 
 function parseKurdishDigits(str: string): string {
@@ -118,9 +118,9 @@ async function isCodeAlreadyExists(code: string): Promise<boolean> {
 
 // Get admin JWT token via Supabase Auth
 async function getAdminToken(): Promise<string> {
-  const supabaseUrl = 'https://dauxpyyuppqcxxhvfyrk.supabase.co';
+  const supabaseUrl = 'https://supabase.houseland.app';
   const supabaseAnonKey =
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRhdXhweXl1cHBxY3h4aHZmeXJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4MDM4NzAsImV4cCI6MjA5NTM3OTg3MH0.B2IDoSokrnBb7Zfmoc4IxwgQi4poP5esa7sE0Nc2E-4';
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk2MzgzMzQ1LCJleHAiOjE5NTQwNjMzNDV9.mR8mjTuiqbNB6zIWcvgf3i3LuJEJpWvfdBSBcuTBU4E';
 
   const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
     method: 'POST',
@@ -145,7 +145,7 @@ async function getAdminToken(): Promise<string> {
 
 // Upload images to Supabase Storage
 async function uploadImagesToSupabase(imageUrls: string[], token: string): Promise<string[]> {
-  const supabaseUrl = 'https://dauxpyyuppqcxxhvfyrk.supabase.co';
+  const supabaseUrl = 'https://supabase.houseland.app';
   try {
     const payloadBase64 = token.split('.')[1];
     const payload = JSON.parse(Buffer.from(payloadBase64, 'base64').toString('utf-8'));
