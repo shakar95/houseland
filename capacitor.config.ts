@@ -8,6 +8,12 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
     cleartext: true,
+    allowNavigation: [
+      'api.houseland.app',
+      'supabase.houseland.app',
+      'houseland.app',
+      '*.houseland.app',
+    ],
   },
   plugins: {
     SplashScreen: {

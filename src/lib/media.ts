@@ -1,6 +1,7 @@
 import { decodeMediaUrl } from './videoPrefetch';
+import { BASE } from './api';
 
-const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+const API_BASE = BASE;
 
 export const FALLBACK_PROPERTY_IMAGE =
   'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800';

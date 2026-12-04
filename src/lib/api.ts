@@ -1,15 +1,13 @@
 import { getAccessToken } from './supabase';
 import { clearAuthTokenCache, getCachedAuthToken, setCachedAuthToken } from './authTokenCache';
 
-export const FALLBACK_API_URL = 'https://api.houseland.app';
+import { Capacitor } from '@capacitor/core';
 
-const isNativePlatform = Boolean(
-  (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
-);
+export const FALLBACK_API_URL = 'https://api.houseland.app';
 
 export const BASE = (
   import.meta.env.VITE_API_URL ||
-  (isNativePlatform ? FALLBACK_API_URL : '')
+  (Capacitor.isNativePlatform() ? FALLBACK_API_URL : '')
 ).replace(/\/+$/, '');
 
 export function resolveApiUrl(path: string): string {
