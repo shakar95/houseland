@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Phone, User, ShieldCheck, LogOut, X } from 'lucide-react';
+import { Phone, User, LogOut, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { signOut } from '@/lib/supabase';
@@ -132,13 +132,6 @@ export function CompleteProfileModal({
                 className="input-luxury !ps-10 text-sm dir-ltr font-mono"
               />
             </div>
-          </div>
-
-          <div className="flex items-start gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-[11px] leading-relaxed text-emerald-200/90">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
-            <span>
-              ژمارە تەلەفۆنەکەت بە نهێنی دەمێنێتەوە و تەنها لای ئەدمین و تیمی فرۆشتنی Houseland دەردەکەوێت. موڵکەکانت بە ژمارەی تیمی فرۆشتن بڵاو دەبنەوە.
-            </span>
           </div>
 
           {error && (
