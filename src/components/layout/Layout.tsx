@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { AppHeader } from './AppHeader';
 import { BottomNav } from './BottomNav';
+import { CompleteProfileModal } from '@/components/CompleteProfileModal';
 
 export function Layout() {
   return (
@@ -10,6 +11,7 @@ export function Layout() {
         <Outlet />
       </main>
       <BottomNav />
+      <CompleteProfileModal />
     </div>
   );
 }

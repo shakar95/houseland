@@ -9,6 +9,18 @@ export interface AgencySettings {
   email?: string | null;
 }
 
+export interface PendingChangeItem {
+  before: unknown;
+  after: unknown;
+}
+
+export interface PendingChangesPayload {
+  editedAt: string;
+  editedById: string;
+  wasApproved: boolean;
+  changes: Record<string, PendingChangeItem>;
+}
+
 export interface Property {
   id: string;
   code: string;
@@ -37,6 +49,12 @@ export interface Property {
   imageCount?: number;
   videoLink?: string | null;
   status: string;
+  submitterId?: string | null;
+  isOwner?: boolean;
+  bumpedAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  pendingChanges?: PendingChangesPayload | null;
   analytics?: Analytics;
   owner?: CrmEntry | null;
   ownerContact?: OwnerContact | null;
@@ -101,6 +119,8 @@ export interface Profile {
   id: string;
   email: string;
   fullName: string;
+  phone?: string | null;
+  needsProfileCompletion?: boolean;
   role: 'ADMIN' | 'STAFF' | 'CLIENT';
   username?: string;
   photoUrl?: string | null;

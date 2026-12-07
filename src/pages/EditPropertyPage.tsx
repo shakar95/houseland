@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Trash2, X, Save, AlertTriangle, ExternalLink, ChevronRight, ChevronLeft } from 'lucide-react';
-import { api, resolveApiUrl } from '@/lib/api';
+import { ArrowLeft, ArrowRight, Trash2, X, Save, AlertTriangle, ExternalLink, ChevronRight, ChevronLeft, Clock } from 'lucide-react';
+import { api, clearApiCache, resolveApiUrl } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useNeighborhoods, getNeighborhoodLabelByName } from '@/hooks/useNeighborhoods';
 import { LocationPicker } from '@/components/maps/LocationPicker';
 import { PropertyImageUpload } from '@/components/PropertyImageUpload';
 import { uploadPropertyImages } from '@/lib/uploadPropertyImages';
-import type { Property } from '@/types';
+import { TeamContactModal } from '@/components/TeamContactModal';
+import { PendingChangesPanel } from '@/components/PendingChangesPanel';
+import type { PendingChangesPayload, Property } from '@/types';
 
 import { NeighborhoodSingleSelect } from '@/components/NeighborhoodSingleSelect';
 import { formatPrice } from '@/lib/format';
@@ -31,6 +33,10 @@ export function EditPropertyPage() {
 
   const [loadingProperty, setLoadingProperty] = useState(true);
   const [propertyId, setPropertyId] = useState('');
+  const [isOwner, setIsOwner] = useState(false);
+  const [pendingChanges, setPendingChanges] = useState<PendingChangesPayload | null>(null);
+  const [showDeleteContactModal, setShowDeleteContactModal] = useState(false);
+  const [approvingChanges, setApprovingChanges] = useState(false);
   const [ownerContact, setOwnerContact] = useState<OwnerContactData | null>(null);
   const [existingImages, setExistingImages] = useState<string[]>([]);
   const [newImageFiles, setNewImageFiles] = useState<File[]>([]);
@@ -66,12 +72,14 @@ export function EditPropertyPage() {
   const isAdmin = profile?.role === 'ADMIN' || profile?.role === 'STAFF';
 
   useEffect(() => {
-    if (!code) return;
+    if (!code || authLoading) return;
     setLoadingProperty(true);
     api
       .get<Property>(`/api/properties/${code}`, { auth: true })
       .then((prop) => {
         setPropertyId(prop.id);
+        setIsOwner(Boolean(prop.isOwner || (profile && prop.submitterId === profile.id)));
+        setPendingChanges(prop.pendingChanges ?? null);
         setExistingImages(prop.images || []);
         setForm({
           description: prop.description || '',
@@ -106,8 +114,10 @@ export function EditPropertyPage() {
         setLoadingProperty(false);
       });
 
-    getOwnerContact(code).then(setOwnerContact).catch(() => {});
-  }, [code]);
+    if (isAdmin) {
+      getOwnerContact(code).then(setOwnerContact).catch(() => {});
+    }
+  }, [code, authLoading, isAdmin, profile?.id]);
 
   if (authLoading || loadingProperty) {
     return (
@@ -117,12 +127,14 @@ export function EditPropertyPage() {
     );
   }
 
-  if (!isAdmin) {
+  const canEdit = isAdmin || isOwner;
+
+  if (!profile || !canEdit) {
     return (
       <div className="app-page py-20 text-center">
         <AlertTriangle className="mx-auto h-12 w-12 text-red-400" />
         <h1 className="mt-4 text-xl font-bold text-red-400">ڕێگەپێدراو نیت!</h1>
-        <p className="mt-2 text-royal-300">تەنها بەڕێوەبەری سیستم (Admin) دەتوانێت موڵکەکان دەستکاری بکات.</p>
+        <p className="mt-2 text-royal-300">تەنها خاوەنی موڵکەکە یان بەڕێوەبەری سیستم دەتوانێت ئەم موڵکە دەستکاری بکات.</p>
         <Link to="/" className="btn-gold mt-6 inline-flex">
           گەڕانەوە بۆ پەڕەی سەرەکی
         </Link>
@@ -181,8 +193,7 @@ export function EditPropertyPage() {
         finalImages = [...finalImages, ...uploadedUrls];
       }
 
-      const payload = {
-        code: form.code.trim(),
+      const payload: Record<string, unknown> = {
         title: `${enumLabel(form.propertyType)} — ${getNeighborhoodLabelByName(form.neighborhood, neighborhoods, lang)}`,
         description: form.description,
         propertyType: form.propertyType,
@@ -204,16 +215,27 @@ export function EditPropertyPage() {
         latitude: form.latitude,
         longitude: form.longitude,
         videoLink: form.videoLink || null,
-        status: form.status,
         images: finalImages,
-        ownerContact: ownerContact ? ownerContact : null,
       };
 
+      if (isAdmin) {
+        payload.code = form.code.trim();
+        payload.status = form.status;
+        payload.ownerContact = ownerContact ? ownerContact : null;
+      }
+
       await api.patch(`/api/properties/${propertyId}`, payload);
-      await saveOwnerContact(form.code.trim(), ownerContact).catch(() => {});
-      setMessage(t.submit.editSuccess);
+      if (isAdmin) {
+        await saveOwnerContact(form.code.trim(), ownerContact).catch(() => {});
+      }
+      clearApiCache('/api/properties');
+      setMessage(
+        isAdmin
+          ? t.submit.editSuccess
+          : 'گۆڕانکارییەکان پاشەکەوت کران و نێردران بۆ چاوەڕوانی پەسەندکردنی ئەدمین!'
+      );
       setTimeout(() => {
-        navigate(`/property/${form.code.trim()}`);
+        navigate(isAdmin ? `/property/${form.code.trim()}` : '/my-properties');
       }, 1200);
     } catch (err) {
       console.error('Save failed:', err);
@@ -264,7 +286,7 @@ export function EditPropertyPage() {
             <ExternalLink className="h-3.5 w-3.5" />
             <span>بینین لە پەڕە</span>
           </Link>
-          {profile?.role === 'ADMIN' && (
+          {profile?.role === 'ADMIN' ? (
             <button
               type="button"
               disabled={deleting}
@@ -274,54 +296,104 @@ export function EditPropertyPage() {
               <Trash2 className="h-3.5 w-3.5" />
               <span>{t.submit.deleteProperty}</span>
             </button>
+          ) : (
+            !isAdmin &&
+            isOwner && (
+              <button
+                type="button"
+                onClick={() => setShowDeleteContactModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-950/40 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-900/50 transition"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{t.submit.deleteProperty}</span>
+              </button>
+            )
           )}
         </div>
       </div>
 
-      <form onSubmit={handleSave} className="mt-6 space-y-6">
-        {/* Status & Featured selector for Admin */}
-        <div className="rounded-xl border border-gold-500/30 bg-gold-950/20 p-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="filter-label text-gold-400">{t.submit.statusLabel}</label>
-              <select
-                className="input-luxury mt-1 border-gold-500/40"
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value })}
-              >
-                {statusOptions.map((st) => (
-                  <option key={st} value={st}>
-                    {enumLabel(st)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="filter-label text-gold-400">جۆری دراو</label>
-              <select
-                className="input-luxury mt-1 border-gold-500/40"
-                value={form.currency}
-                onChange={(e) => setForm({ ...form, currency: e.target.value as any })}
-              >
-                <option value="USD">دۆلار ($ USD)</option>
-                <option value="IQD">دیناری عێراقی (IQD)</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Code & Description */}
-        <div>
-          <label className="filter-label">کۆدی موڵک</label>
-          <input
-            type="text"
-            className="input-luxury mt-1 mb-4"
-            placeholder="کۆدی موڵک"
-            required
-            value={form.code}
-            onChange={(e) => setForm({ ...form, code: e.target.value })}
+      {/* Highlighted pending edits for Admin/Staff */}
+      {isAdmin && pendingChanges && (
+        <div className="mt-5">
+          <PendingChangesPanel
+            pendingChanges={pendingChanges}
+            currency={form.currency}
+            approving={approvingChanges}
+            onApprove={async () => {
+              setApprovingChanges(true);
+              try {
+                await api.patch(`/api/properties/${propertyId}`, { status: 'APPROVED' });
+                clearApiCache('/api/properties');
+                setPendingChanges(null);
+                setForm((prev) => ({ ...prev, status: 'APPROVED' }));
+                setMessage('گۆڕانکارییەکان پەسەند کران و موڵکەکە هاتەوە سەرەوە!');
+                setMessageIsError(false);
+              } finally {
+                setApprovingChanges(false);
+              }
+            }}
           />
         </div>
+      )}
+
+      {/* Owner edit notice */}
+      {!isAdmin && isOwner && (
+        <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-200">
+          <Clock className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
+          <span>
+            دوای پاشەکەوتکردنی گۆڕانکارییەکان، موڵکەکەت دەچێتە چاوەڕوانی پەسەندکردنی ئەدمین و دوای پەسەندکردن تازە دەبێتەوە و دەچێتە سەرەوە.
+          </span>
+        </div>
+      )}
+
+      <form onSubmit={handleSave} className="mt-6 space-y-6">
+        {/* Status & Currency selector for Admin */}
+        {isAdmin && (
+          <div className="rounded-xl border border-gold-500/30 bg-gold-950/20 p-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="filter-label text-gold-400">{t.submit.statusLabel}</label>
+                <select
+                  className="input-luxury mt-1 border-gold-500/40"
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.target.value })}
+                >
+                  {statusOptions.map((st) => (
+                    <option key={st} value={st}>
+                      {enumLabel(st)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="filter-label text-gold-400">جۆری دراو</label>
+                <select
+                  className="input-luxury mt-1 border-gold-500/40"
+                  value={form.currency}
+                  onChange={(e) => setForm({ ...form, currency: e.target.value as any })}
+                >
+                  <option value="USD">دۆلار ($ USD)</option>
+                  <option value="IQD">دیناری عێراقی (IQD)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Code (Admin only) */}
+        {isAdmin && (
+          <div>
+            <label className="filter-label">کۆدی موڵک</label>
+            <input
+              type="text"
+              className="input-luxury mt-1 mb-4"
+              placeholder="کۆدی موڵک"
+              required
+              value={form.code}
+              onChange={(e) => setForm({ ...form, code: e.target.value })}
+            />
+          </div>
+        )}
 
         <div>
           <label className="filter-label">وەسفی موڵک</label>
@@ -665,13 +737,21 @@ export function EditPropertyPage() {
             <span>{saving ? t.submit.saving : t.submit.saveChanges}</span>
           </button>
           <Link
-            to={`/property/${code}`}
+            to={isAdmin ? `/property/${code}` : '/my-properties'}
             className="btn-outline-gold px-6 flex items-center justify-center"
           >
             پاشگەزبوونەوە
           </Link>
         </div>
       </form>
+
+      <TeamContactModal
+        isOpen={showDeleteContactModal}
+        onClose={() => setShowDeleteContactModal(false)}
+        headerTitle="سڕینەوەی موڵک — تیمی فرۆشتن"
+        notice="بۆ سڕینەوەی موڵکەکەت پێویستە پەیوەندی بە ژمارە تەلەفۆنەکانی تیمی فرۆشتنەوە بکەیت."
+        title={`داواکاری سڕینەوەی موڵکی #${form.code || code}`}
+      />
     </div>
   );
 }

@@ -117,6 +117,7 @@ export type TranslationDict = {
     signInTitle: string;
     signInDesc: string;
     continueGoogle: string;
+    continueApple: string;
     intro: string;
     introDirectPublish: string;
     titlePlaceholder: string;

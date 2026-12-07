@@ -8,6 +8,7 @@ import { ListingsPage } from '@/pages/ListingsPage';
 import { PropertyDetailPage } from '@/pages/PropertyDetailPage';
 import { EditPropertyPage } from '@/pages/EditPropertyPage';
 import { SubmitPropertyPage } from '@/pages/SubmitPropertyPage';
+import { MyPropertiesPage } from '@/pages/MyPropertiesPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { AboutPage } from '@/pages/AboutPage';
 import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
@@ -35,6 +36,7 @@ export default function App() {
               <Route path="/property/:code" element={<PropertyDetailPage />} />
               <Route path="/property/:code/edit" element={<EditPropertyPage />} />
               <Route path="/submit" element={<SubmitPropertyPage />} />
+              <Route path="/my-properties" element={<MyPropertiesPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/about" element={<AboutPage />} />
             </Route>

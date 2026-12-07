@@ -35,7 +35,7 @@ const ar: TranslationDict = {
     loginSubtitle: 'أدخل اسم المستخدم أو البريد وكلمة المرور',
     loginButton: 'دخول',
     continueWithEmail: 'تسجيل الدخول باسم المستخدم / البريد',
-    orGoogle: 'أو عبر Google',
+    orGoogle: 'أو عبر Google / Apple',
     invalidCredentials: 'اسم المستخدم/البريد أو كلمة المرور غير صحيحة',
     checkEmail: 'يرجى تأكيد بريدك الإلكتروني',
     notInAuth:
@@ -166,6 +166,7 @@ const ar: TranslationDict = {
     signInTitle: 'سجّل الدخول للإضافة',
     signInDesc: 'استخدم Google لتسجيل عقارك للمراجعة.',
     continueGoogle: 'المتابعة مع Google',
+    continueApple: 'المتابعة مع Apple',
     intro: 'يبقى العقار خاصاً حتى الموافقة. تُعرض أرقام الوكالة فقط.',
     introDirectPublish: 'حساب فريق المبيعات — سيتم نشر عقارك مباشرةً دون موافقة الإدارة.',
     titlePlaceholder: 'العنوان',

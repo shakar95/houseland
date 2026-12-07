@@ -35,7 +35,7 @@ const ku: TranslationDict = {
     loginSubtitle: 'یوسەرنەیم یان ئیمەیڵ و وشەی نهێنی بنووسە',
     loginButton: 'چوونەژوورەوە',
     continueWithEmail: 'چوونەژوورەوە بە یوسەرنەیم / ئیمەیڵ',
-    orGoogle: 'یان بە گووگڵ',
+    orGoogle: 'یان بە گووگڵ / ئەپڵ',
     invalidCredentials: 'یوسەرنەیم/ئیمەیڵ یان وشەی نهێنی هەڵەیە',
     checkEmail: 'ئیمەیڵەکەت پشتڕاست بکەرەوە',
     notInAuth:
@@ -166,6 +166,7 @@ const ku: TranslationDict = {
     signInTitle: 'بۆ تۆمارکردن بچۆرە ژوورەوە',
     signInDesc: 'بە گووگڵ خۆت تۆمار بکە و موڵکەکەت بنێرە بۆ پێداچوونەوە.',
     continueGoogle: 'بەردەوام بە لەگەڵ گووگڵ',
+    continueApple: 'بەردەوام بە لەگەڵ ئەپڵ (Apple)',
     intro: 'موڵکەکە تا پەسەندکردن نهێنی دەمێنێت. تەنها ژمارەی ئەجەنس پیشان دەدرێت.',
     introDirectPublish: 'هەژماری تیمی فرۆشتن — موڵکەکەت ڕاستەوخۆ بڵاودەبێتەوە بەبێ پێداچوونەوەی ئەدمین.',
     titlePlaceholder: 'ناونیشان',

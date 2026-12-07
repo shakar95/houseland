@@ -5,6 +5,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -59,11 +60,24 @@ export type Currency = (typeof currencyEnum.enumValues)[number];
 export type CrmStatus = (typeof crmStatusEnum.enumValues)[number];
 export type ContractType = (typeof contractTypeEnum.enumValues)[number];
 
+export interface PendingChangeItem {
+  before: unknown;
+  after: unknown;
+}
+
+export interface PendingChangesPayload {
+  editedAt: string;
+  editedById: string;
+  wasApproved: boolean;
+  changes: Record<string, PendingChangeItem>;
+}
+
 // ——— Profiles Table ———
 export const profiles = pgTable('profiles', {
   id: uuidPk(),
   email: text('email').notNull().unique(),
   fullName: text('full_name').notNull(),
+  phone: text('phone'),
   role: userRoleEnum('role').default('CLIENT').notNull(),
   googleAuthId: text('google_auth_id').unique(),
   createdAt: timestamp('created_at', { withTimezone: true })
@@ -138,6 +152,7 @@ export const properties = pgTable(
       .$onUpdate(() => new Date())
       .notNull(),
     bumpedAt: timestamp('bumped_at', { withTimezone: true }),
+    pendingChanges: jsonb('pending_changes').$type<PendingChangesPayload | null>(),
   },
   (table) => [
     index('properties_status_idx').on(table.status),
@@ -206,6 +221,7 @@ export const analytics = pgTable('analytics', {
 // ——— CRM Entries Table ———
 export const crmEntries = pgTable('crm_entries', {
   id: uuidPk(),
+  profileId: text('profile_id'),
   customerName: text('customer_name').notNull(),
   phone: text('phone').notNull(),
   email: text('email'),

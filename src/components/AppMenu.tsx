@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import {
+  Building2,
   Check,
   ContactRound,
   Info,
@@ -205,6 +206,21 @@ export function AppMenu({ className = '' }: { className?: string }) {
                     <Info className="h-4 w-4 shrink-0" />
                     {t.nav.about}
                   </Link>
+
+                  {profile && (
+                    <Link
+                      to="/my-properties"
+                      onClick={close}
+                      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                        location.pathname === '/my-properties'
+                          ? 'bg-gold-500/15 text-gold-300'
+                          : 'text-royal-200 hover:bg-royal-900 hover:text-gold-300'
+                      }`}
+                    >
+                      <Building2 className="h-4 w-4 shrink-0" />
+                      موڵکەکانم
+                    </Link>
+                  )}
 
                   {isStaff && (
                     <Link

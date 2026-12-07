@@ -37,11 +37,15 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
       .limit(1);
 
     if (!profile && data.user.email) {
+      const metaName =
+        data.user.user_metadata?.full_name ??
+        data.user.user_metadata?.name ??
+        data.user.email.split('@')[0];
       const [created] = await db
         .insert(profiles)
         .values({
           email: data.user.email,
-          fullName: data.user.user_metadata?.full_name ?? data.user.email.split('@')[0],
+          fullName: String(metaName || 'User').trim(),
           googleAuthId: data.user.id,
         })
         .returning();
@@ -62,6 +66,37 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
     next();
   } catch (err) {
     next(err);
+  }
+}
+
+export async function optionalAuth(req: AuthRequest, _res: Response, next: NextFunction) {
+  try {
+    const token = req.headers.authorization?.replace('Bearer ', '');
+    if (!token || !supabaseKey) return next();
+
+    const supabase = createSupabaseServerClient(supabaseKey);
+    const { data, error } = await supabase.auth.getUser(token);
+    if (error || !data.user) return next();
+
+    const userEmail = data.user.email ?? '';
+    const lookupConditions = [eq(profiles.googleAuthId, data.user.id)];
+    if (userEmail) {
+      lookupConditions.push(eq(profiles.email, userEmail));
+    }
+
+    const [profile] = await db
+      .select()
+      .from(profiles)
+      .where(or(...lookupConditions))
+      .limit(1);
+
+    if (profile) {
+      req.userId = profile.id;
+      req.userRole = profile.role;
+    }
+    next();
+  } catch {
+    next();
   }
 }
 

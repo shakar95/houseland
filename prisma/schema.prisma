@@ -11,6 +11,7 @@ model Profile {
   id                  String     @id @default(uuid())
   email               String     @unique
   fullName            String     @map("full_name")
+  phone               String?
   role                UserRole   @default(CLIENT)
   googleAuthId        String?    @unique @map("google_auth_id")
   createdAt           DateTime   @default(now()) @map("created_at")
@@ -73,6 +74,7 @@ model Property {
   createdAt       DateTime         @default(now()) @map("created_at")
   updatedAt       DateTime         @updatedAt @map("updated_at")
   bumpedAt        DateTime?        @map("bumped_at")
+  pendingChanges  Json?            @map("pending_changes")
   thumbnailUrl    String?          @map("thumbnail_url")
   imageCount      Int              @default(0) @map("image_count")
   frontageMeters  Float?           @map("frontage_meters")
@@ -109,6 +111,7 @@ model Analytics {
 
 model CrmEntry {
   id                String    @id @default(uuid())
+  profileId         String?   @map("profile_id")
   customerName      String    @map("customer_name")
   phone             String
   email             String?

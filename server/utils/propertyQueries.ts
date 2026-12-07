@@ -59,6 +59,10 @@ export const ADMIN_LIST_COLUMNS = {
   transactionType: properties.transactionType,
   neighborhood: properties.neighborhood,
   thumbnailUrl: properties.thumbnailUrl,
+  submitterId: properties.submitterId,
+  pendingChanges: properties.pendingChanges,
+  bumpedAt: properties.bumpedAt,
+  updatedAt: properties.updatedAt,
 };
 
 /** Fields needed for listing cards / grid — thumbnail only, no full images array (Prisma). */
@@ -372,12 +376,23 @@ export function trimImagesForList<T extends { images?: string[] | null }>(p: T) 
 }
 
 export function maskPropertyForPublic<T extends Record<string, unknown>>(p: T) {
-  const { latitude, longitude, submitterId, owner, ownerContact, ownerName, ownerPhone, ...rest } = p;
+  const {
+    latitude,
+    longitude,
+    submitterId,
+    pendingChanges,
+    owner,
+    ownerContact,
+    ownerName,
+    ownerPhone,
+    ...rest
+  } = p;
   return {
     ...rest,
     latitude: undefined,
     longitude: undefined,
     submitterId: undefined,
+    pendingChanges: undefined,
     owner: undefined,
     ownerContact: undefined,
     ownerName: undefined,

@@ -25,6 +25,17 @@ export async function signInWithGoogle() {
   });
 }
 
+export async function signInWithApple() {
+  if (!supabaseConfigured) {
+    alert('Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env');
+    return;
+  }
+  await supabase.auth.signInWithOAuth({
+    provider: 'apple',
+    options: { redirectTo: `${window.location.origin}/auth/callback` },
+  });
+}
+
 export const SALES_EMAIL_DOMAIN = 'houseland.iq';
 
 export function resolveLoginEmail(identifier: string): string {

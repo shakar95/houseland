@@ -18,128 +18,23 @@ import {
   ShieldCheck,
   UserPlus,
   X,
-  Users,
   RefreshCw,
   Check,
+  Trash2,
+  Clock,
 } from 'lucide-react';
 import { api, clearApiCache } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { PropertyImageGallery } from '@/components/PropertyImageGallery';
 import { ObfuscatedMap } from '@/components/maps/ObfuscatedMap';
-import type { Property, Staff } from '@/types';
-import { StaffAvatar } from '@/components/StaffAvatar';
+import type { Property } from '@/types';
 import { formatPrice, formatCountLabel, pickCountLabel, formatNumber } from '@/lib/format';
 import { useLanguage } from '@/context/LanguageContext';
 import { useNeighborhoods, getNeighborhoodLabelByName } from '@/hooks/useNeighborhoods';
 import { OwnerContactPicker, type OwnerContactData } from '@/components/OwnerContactPicker';
 import { getOwnerContact, saveOwnerContact } from '@/lib/ownerContactService';
-
-/* ── Fallback team contacts (used only if API is unreachable) ──────────── */
-const FALLBACK_TEAM_CONTACTS: { name: string; phoneNumber: string; photoUrl?: string | null }[] = [
-  { name: 'حاجی مەهدی', phoneNumber: '07701524612' },
-  { name: 'کاروان', phoneNumber: '07701529512' },
-  { name: 'هەوراز', phoneNumber: '07701528112' },
-  { name: 'ڕاژان', phoneNumber: '07701534612' },
-  { name: 'ڕەهێڵ', phoneNumber: '07701536312' },
-  { name: 'حاجی بەرزان', phoneNumber: '07701532193' },
-];
-
-function toWhatsappNumber(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.startsWith('964')) return digits;
-  if (digits.startsWith('0')) return `964${digits.slice(1)}`;
-  return digits;
-}
-
-function TeamContactModal({ isOpen, onClose, title }: {
-  isOpen: boolean;
-  onClose: () => void;
-  title: string;
-}) {
-  const [contacts, setContacts] = useState<{ id?: string; name: string; phoneNumber: string; photoUrl?: string | null }[]>(
-    FALLBACK_TEAM_CONTACTS,
-  );
-
-  useEffect(() => {
-    if (!isOpen) return;
-    api
-      .get<Staff[]>('/api/staff', { auth: false, cacheMs: 30_000 })
-      .then((list) => {
-        if (Array.isArray(list) && list.length > 0) {
-          setContacts(list);
-        }
-      })
-      .catch(() => {});
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-  return (
-    <div
-      className="modal-safe-overlay--bottom"
-      onClick={onClose}
-    >
-      <div
-        className="modal-safe-card w-full max-w-sm rounded-3xl border border-royal-700 bg-gradient-to-b from-royal-900 to-royal-950 shadow-2xl overflow-hidden flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-royal-800">
-          <div className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-gold-400" />
-            <h3 className="font-display text-base font-bold text-white">تیمی فرۆشتن</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-royal-700 text-royal-400 hover:text-white hover:border-royal-500 transition"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Contact rows */}
-        <ul className="divide-y divide-royal-800/60 max-h-[60vh] overflow-y-auto">
-          {contacts.map((c) => (
-            <li key={c.id ?? c.phoneNumber} className="flex items-center justify-between gap-2.5 px-4 py-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <StaffAvatar src={c.photoUrl} name={c.name} size="sm" />
-                <span className="truncate font-semibold text-sm text-white">{c.name}</span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <a
-                  href={`https://wa.me/${toWhatsappNumber(c.phoneNumber)}?text=${encodeURIComponent(title)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/30 transition"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" />
-                </a>
-                <a
-                  href={`tel:${c.phoneNumber}`}
-                  className="flex items-center gap-1.5 rounded-xl bg-gold-500/15 border border-gold-500/30 px-2.5 py-2 text-xs font-mono font-bold text-gold-300 hover:bg-gold-500/25 transition dir-ltr"
-                >
-                  <Phone className="h-3.5 w-3.5" />
-                  {c.phoneNumber}
-                </a>
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        {/* Footer close */}
-        <div className="px-5 py-3.5 border-t border-royal-800">
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full rounded-2xl border border-royal-700 py-2.5 text-sm font-semibold text-royal-300 hover:text-white transition"
-          >
-            داخستن
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
+import { TeamContactModal } from '@/components/TeamContactModal';
+import { PendingChangesPanel } from '@/components/PendingChangesPanel';
 
 export function PropertyDetailPage() {
   const { t, lang, enumLabel, propertyDescription } = useLanguage();
@@ -150,6 +45,8 @@ export function PropertyDetailPage() {
   const [ownerContact, setOwnerContact] = useState<OwnerContactData | null>(null);
   const [showOwnerModal, setShowOwnerModal] = useState(false);
   const [showTeamModal, setShowTeamModal] = useState(false);
+  const [showDeleteContactModal, setShowDeleteContactModal] = useState(false);
+  const [approvingChanges, setApprovingChanges] = useState(false);
   const [editingOwner, setEditingOwner] = useState<OwnerContactData | null>(null);
   const [savingOwner, setSavingOwner] = useState(false);
   const [bumping, setBumping] = useState(false);
@@ -164,12 +61,15 @@ export function PropertyDetailPage() {
 
   useEffect(() => {
     if (!code) return;
-    api.get<Property>(`/api/properties/${code}`, { auth: false, cacheMs: 30_000 }).then(setProperty).catch(() => {});
+    api
+      .get<Property>(`/api/properties/${code}`, { auth: Boolean(profile), cacheMs: profile ? 0 : 30_000 })
+      .then(setProperty)
+      .catch(() => {});
 
     if (profile?.role === 'ADMIN' || profile?.role === 'STAFF') {
       getOwnerContact(code).then(setOwnerContact).catch(() => {});
     }
-  }, [code, profile?.role]);
+  }, [code, profile?.id, profile?.role]);
 
   const track = (event: 'phone' | 'whatsapp') => {
     if (!property) return;
@@ -401,8 +301,71 @@ export function PropertyDetailPage() {
         </div>
       </section>
 
+      {/* Personal Owner Controls (Edit + Contact Sales Team for Delete) */}
+      {profile && profile.role === 'CLIENT' && property.isOwner && (
+        <section className="mt-8 rounded-3xl border border-gold-500/35 bg-gradient-to-br from-royal-900/90 to-royal-950 p-5 shadow-xl space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-gold-300">بەڕێوەبردنی موڵکەکەت</h3>
+                {property.status === 'PENDING' && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+                    <Clock className="h-3 w-3" />
+                    چاوەڕوانی پەسەندکردن
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-royal-300">
+                دەتوانیت زانیاری موڵکەکەت دەستکاری بکەیت؛ دوای پەسەندکردن تازە دەبێتەوە و دەچێتە سەرەوە.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={`/property/${property.code}/edit`}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gold-500 px-4 py-2 text-xs font-bold text-royal-950 hover:bg-gold-400 transition shadow"
+              >
+                <Edit3 className="h-3.5 w-3.5" />
+                <span>دەستکاریکردن</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowDeleteContactModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-950/40 px-4 py-2 text-xs font-semibold text-red-300 hover:bg-red-900/50 transition"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>سڕینەوە</span>
+              </button>
+            </div>
+          </div>
+          <TeamContactModal
+            isOpen={showDeleteContactModal}
+            onClose={() => setShowDeleteContactModal(false)}
+            headerTitle="سڕینەوەی موڵک — تیمی فرۆشتن"
+            notice="بۆ سڕینەوەی موڵکەکەت پێویستە پەیوەندی بە ژمارە تەلەفۆنەکانی تیمی فرۆشتنەوە بکەیت."
+            title={`داواکاری سڕینەوەی موڵکی #${property.code}`}
+          />
+        </section>
+      )}
+
       {(profile?.role === 'ADMIN' || profile?.role === 'STAFF') && (
         <section className="mt-10 sm:mt-12 rounded-3xl border border-gold-500/40 bg-gradient-to-br from-royal-950 via-gold-950/20 to-royal-900/60 p-5 sm:p-6 backdrop-blur-md shadow-2xl space-y-5">
+          {property.pendingChanges && (
+            <PendingChangesPanel
+              pendingChanges={property.pendingChanges}
+              currency={property.currency}
+              approving={approvingChanges}
+              onApprove={async () => {
+                setApprovingChanges(true);
+                try {
+                  const updated = await api.patch<Property>(`/api/properties/${property.id}`, { status: 'APPROVED' });
+                  clearApiCache('/api/properties');
+                  setProperty((prev) => (prev ? { ...prev, ...updated, status: 'APPROVED', pendingChanges: null } : prev));
+                } finally {
+                  setApprovingChanges(false);
+                }
+              }}
+            />
+          )}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gold-500/20 pb-4">
             <div className="flex items-center gap-3">
               <span className="flex h-3 w-3 rounded-full bg-gold-400 animate-pulse" />

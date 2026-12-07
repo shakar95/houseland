@@ -14,14 +14,17 @@ import {
   Building2,
   CheckSquare,
   FileText,
+  Sparkles,
+  X,
 } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, clearApiCache } from '@/lib/api';
 import type { Property } from '@/types';
 import { formatPrice } from '@/lib/format';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import { resolveThumbnailUrl } from '@/lib/media';
 import { useNeighborhoods, getNeighborhoodLabelByName } from '@/hooks/useNeighborhoods';
+import { PendingChangesPanel } from '@/components/PendingChangesPanel';
 
 const TABS = [
   { id: 'all', label: 'هەموو' },
@@ -58,6 +61,7 @@ export function PropertiesPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [reviewingProp, setReviewingProp] = useState<Property | null>(null);
 
   // Client-side quick search & filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -183,11 +187,20 @@ export function PropertiesPage() {
 
     // Optimistic update
     setProperties((prev) =>
-      prev.map((item) => (item.id === p.id ? { ...item, status: nextStatus } : item))
+      prev.map((item) =>
+        item.id === p.id
+          ? {
+              ...item,
+              status: nextStatus,
+              pendingChanges: nextStatus === 'APPROVED' ? null : item.pendingChanges,
+            }
+          : item
+      )
     );
 
     try {
       await api.patch(`/api/properties/${p.id}`, { status: nextStatus });
+      clearApiCache('/api/properties');
       invalidateCache();
       fetchSummaryStats();
     } catch (err) {
@@ -474,13 +487,14 @@ export function PropertiesPage() {
                   const thumb = resolveThumbnailUrl(p.thumbnailUrl || p.images?.[0], p.videoLink);
                   const isUpdating = updatingStatusId === p.id;
                   const isDeleting = deletingId === p.id;
+                  const changeCount = Object.keys(p.pendingChanges?.changes || {}).filter((k) => k !== 'title').length;
 
                   return (
                     <tr
                       key={p.id}
                       className={`hover:bg-royal-800/30 transition-colors ${
-                        isUpdating ? 'opacity-60 pointer-events-none' : ''
-                      }`}
+                        changeCount > 0 ? 'bg-amber-500/[0.06]' : ''
+                      } ${isUpdating ? 'opacity-60 pointer-events-none' : ''}`}
                     >
                       {/* Image Thumbnail */}
                       <td className="py-2.5 px-4">
@@ -519,6 +533,16 @@ export function PropertiesPage() {
                         <p className="mt-0.5 text-[11px] text-royal-400">
                           {getNeighborhoodLabelByName(p.neighborhood, neighborhoods, lang)}
                         </p>
+                        {changeCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setReviewingProp(p)}
+                            className="mt-1 inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 hover:bg-amber-500/25 transition"
+                          >
+                            <Sparkles className="h-3 w-3" />
+                            <span>دەستکاریکراو ({changeCount} گۆڕانکاری) — بینین</span>
+                          </button>
+                        )}
                       </td>
 
                       {/* Type & Transaction */}
@@ -621,13 +645,16 @@ export function PropertiesPage() {
               const thumb = resolveThumbnailUrl(p.thumbnailUrl || p.images?.[0], p.videoLink);
               const isUpdating = updatingStatusId === p.id;
               const isDeleting = deletingId === p.id;
+              const changeCount = Object.keys(p.pendingChanges?.changes || {}).filter((k) => k !== 'title').length;
 
               return (
                 <div
                   key={p.id}
-                  className={`rounded-2xl border border-royal-800/80 bg-royal-900/40 p-3.5 shadow-md backdrop-blur-md space-y-3 ${
-                    isUpdating ? 'opacity-60 pointer-events-none' : ''
-                  }`}
+                  className={`rounded-2xl border p-3.5 shadow-md backdrop-blur-md space-y-3 ${
+                    changeCount > 0
+                      ? 'border-amber-500/50 bg-amber-500/[0.07]'
+                      : 'border-royal-800/80 bg-royal-900/40'
+                  } ${isUpdating ? 'opacity-60 pointer-events-none' : ''}`}
                 >
                   <div className="flex items-start gap-3">
                     <Link
@@ -665,6 +692,16 @@ export function PropertiesPage() {
                       <p className="mt-0.5 text-[11px] text-royal-400">
                         {getNeighborhoodLabelByName(p.neighborhood, neighborhoods, lang)} · {enumLabel(p.propertyType)}
                       </p>
+                      {changeCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setReviewingProp(p)}
+                          className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300"
+                        >
+                          <Sparkles className="h-3 w-3" />
+                          <span>دەستکاریکراو ({changeCount}) — بینینی گۆڕانکارییەکان</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -772,6 +809,40 @@ export function PropertiesPage() {
             </div>
           )}
         </>
+      )}
+
+      {/* Pending Changes Diff Review Modal */}
+      {reviewingProp && reviewingProp.pendingChanges && (
+        <div className="modal-safe-overlay" onClick={() => setReviewingProp(null)}>
+          <div
+            className="modal-safe-card w-full max-w-2xl rounded-3xl border border-amber-500/40 bg-gradient-to-b from-royal-900 to-royal-950 p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-royal-800 pb-3">
+              <div>
+                <span className="text-xs font-bold text-gold-400">موڵکی #{reviewingProp.code}</span>
+                <h3 className="font-display text-base font-bold text-white">پێداچوونەوەی گۆڕانکارییەکانی خاوەن موڵک</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewingProp(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-royal-700 text-royal-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <PendingChangesPanel
+              pendingChanges={reviewingProp.pendingChanges}
+              currency={reviewingProp.currency}
+              approving={updatingStatusId === reviewingProp.id}
+              onApprove={async () => {
+                await handleUpdateStatus(reviewingProp, 'APPROVED');
+                setReviewingProp(null);
+              }}
+            />
+          </div>
+        </div>
       )}
 
       {/* Contract Generator Modal / Overlay */}

@@ -35,7 +35,7 @@ const en: TranslationDict = {
     loginSubtitle: 'Use your username or email and password',
     loginButton: 'Sign in',
     continueWithEmail: 'Sign in with username / email',
-    orGoogle: 'Or continue with Google',
+    orGoogle: 'Or continue with Google / Apple',
     invalidCredentials: 'Invalid username/email or password',
     checkEmail: 'Please confirm your email first',
     notInAuth:
@@ -166,6 +166,7 @@ const en: TranslationDict = {
     signInTitle: 'Sign in to Submit',
     signInDesc: 'Use Google to register and submit your property for review.',
     continueGoogle: 'Continue with Google',
+    continueApple: 'Continue with Apple',
     intro: 'Listings stay private until approved. Only agency contact numbers will be shown.',
     introDirectPublish: 'Sales team account — your property will be published directly without admin approval.',
     titlePlaceholder: 'Title',

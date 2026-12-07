@@ -5,9 +5,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { prisma } from './prisma.js';
 import { db } from './db/index.js';
-import { agencySettings, staff, profiles, properties, analytics, contracts, crmEntries, neighborhoods, propertyDetailsMv } from './db/schema.js';
+import { agencySettings, staff, profiles, properties, analytics, contracts, crmEntries, neighborhoods, propertyDetailsMv, type PendingChangesPayload } from './db/schema.js';
 import { eq, desc, and, or, sql, inArray, ilike, count } from 'drizzle-orm';
-import { requireAuth, requireRole, type AuthRequest } from './middleware/auth.js';
+import { requireAuth, optionalAuth, requireRole, type AuthRequest } from './middleware/auth.js';
 import { generatePropertyCode } from './utils/propertyCode.js';
 import { ensureTestUsers } from './ensureTestUsers.js';
 import {
@@ -363,54 +363,108 @@ app.get('/api/properties', wrap(async (req, res) => {
   res.json(payload);
 }));
 
-app.get('/api/properties/:idOrCode', wrap(async (req, res) => {
+app.get('/api/my-properties', requireAuth, wrap(async (req: AuthRequest, res) => {
+  const results = await db
+    .select({
+      id: properties.id,
+      code: properties.code,
+      title: properties.title,
+      description: properties.description,
+      propertyType: properties.propertyType,
+      transactionType: properties.transactionType,
+      areaSqm: properties.areaSqm,
+      price: properties.price,
+      currency: properties.currency,
+      neighborhood: properties.neighborhood,
+      images: properties.images,
+      thumbnailUrl: properties.thumbnailUrl,
+      imageCount: properties.imageCount,
+      videoLink: properties.videoLink,
+      status: properties.status,
+      submitterId: properties.submitterId,
+      pendingChanges: properties.pendingChanges,
+      createdAt: properties.createdAt,
+      updatedAt: properties.updatedAt,
+      bumpedAt: properties.bumpedAt,
+    })
+    .from(properties)
+    .where(eq(properties.submitterId, req.userId as string))
+    .orderBy(desc(properties.updatedAt));
+
+  res.json(results.map((p) => ({ ...p, isOwner: true })));
+}));
+
+app.get('/api/properties/:idOrCode', optionalAuth, wrap(async (req: AuthRequest, res) => {
   const key = param(req.params.idOrCode);
   const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(key);
-  const matchCond = isUuid 
-    ? or(eq(propertyDetailsMv.id, key), eq(propertyDetailsMv.code, key))
-    : eq(propertyDetailsMv.code, key);
+  const isAdminOrStaff = req.userRole === 'ADMIN' || req.userRole === 'STAFF';
+  const hasAuthUser = Boolean(req.userId);
 
-  const [row] = await db.select().from(propertyDetailsMv).where(
-    and(
-      matchCond,
-      req.query.admin !== 'true' ? inArray(propertyDetailsMv.status, PUBLIC_STATUSES) : undefined
-    )
-  ).catch(async () => {
-    // Fallback if materialized view doesn't exist yet
-    const fallbackMatch = isUuid 
+  let row: Record<string, any> | undefined;
+
+  if (isAdminOrStaff || hasAuthUser || req.query.admin === 'true') {
+    const directMatch = isUuid
       ? or(eq(properties.id, key), eq(properties.code, key))
       : eq(properties.code, key);
-    const [p] = await db.select().from(properties).where(
-      and(
-        fallbackMatch,
-        req.query.admin !== 'true' ? inArray(properties.status, PUBLIC_STATUSES) : undefined
-      )
-    );
-    if (!p) return [];
-    const [a] = await db.select().from(analytics).where(eq(analytics.propertyId, p.id));
-    return [{
-      ...p,
-      viewsCount: a?.viewsCount ?? 0,
-      phoneClicks: a?.phoneClicks ?? 0,
-      whatsappClicks: a?.whatsappClicks ?? 0,
-      saleContractsCount: a?.saleContractsCount ?? 0,
-      rentContractsCount: a?.rentContractsCount ?? 0,
-    }];
-  });
+    const [p] = await db.select().from(properties).where(directMatch).limit(1);
+    if (p) {
+      const isOwner = Boolean(req.userId && p.submitterId === req.userId);
+      const canViewNonPublic = isAdminOrStaff || isOwner;
+      if (canViewNonPublic || PUBLIC_STATUSES.includes(p.status)) {
+        const [a] = await db.select().from(analytics).where(eq(analytics.propertyId, p.id)).limit(1);
+        row = {
+          ...p,
+          viewsCount: a?.viewsCount ?? 0,
+          phoneClicks: a?.phoneClicks ?? 0,
+          whatsappClicks: a?.whatsappClicks ?? 0,
+          saleContractsCount: a?.saleContractsCount ?? 0,
+          rentContractsCount: a?.rentContractsCount ?? 0,
+        };
+      }
+    }
+  } else {
+    const matchCond = isUuid
+      ? or(eq(propertyDetailsMv.id, key), eq(propertyDetailsMv.code, key))
+      : eq(propertyDetailsMv.code, key);
+
+    const [mvRow] = await db.select().from(propertyDetailsMv).where(
+      and(matchCond, inArray(propertyDetailsMv.status, PUBLIC_STATUSES))
+    ).catch(async () => {
+      const fallbackMatch = isUuid
+        ? or(eq(properties.id, key), eq(properties.code, key))
+        : eq(properties.code, key);
+      const [p] = await db.select().from(properties).where(
+        and(fallbackMatch, inArray(properties.status, PUBLIC_STATUSES))
+      );
+      if (!p) return [];
+      const [a] = await db.select().from(analytics).where(eq(analytics.propertyId, p.id));
+      return [{
+        ...p,
+        viewsCount: a?.viewsCount ?? 0,
+        phoneClicks: a?.phoneClicks ?? 0,
+        whatsappClicks: a?.whatsappClicks ?? 0,
+        saleContractsCount: a?.saleContractsCount ?? 0,
+        rentContractsCount: a?.rentContractsCount ?? 0,
+      }];
+    });
+    row = mvRow;
+  }
 
   if (!row) return res.status(404).json({ error: 'Not found' });
 
   const { viewsCount, phoneClicks, whatsappClicks, saleContractsCount, rentContractsCount, ...baseProperty } = row;
-  const fullProperty = { 
-    ...baseProperty, 
-    analytics: { 
+  const isOwner = Boolean(req.userId && baseProperty.submitterId === req.userId);
+  const fullProperty: Record<string, any> = {
+    ...baseProperty,
+    isOwner,
+    analytics: {
       propertyId: baseProperty.id,
-      viewsCount, 
-      phoneClicks, 
-      whatsappClicks, 
-      saleContractsCount, 
-      rentContractsCount 
-    } 
+      viewsCount,
+      phoneClicks,
+      whatsappClicks,
+      saleContractsCount,
+      rentContractsCount,
+    },
   };
 
   if (fullProperty.videoLink) {
@@ -425,17 +479,31 @@ app.get('/api/properties/:idOrCode', wrap(async (req, res) => {
     }
   }
 
-  if (req.query.admin !== 'true') {
-    void db.insert(analytics)
-      .values({ propertyId: baseProperty.id, viewsCount: 1 })
-      .onConflictDoUpdate({
-        target: analytics.propertyId,
-        set: { viewsCount: sql`${analytics.viewsCount} + 1` }
-      })
-      .catch(() => {});
-    return res.json(maskPropertyForPublic(fullProperty));
+  if (isAdminOrStaff) {
+    res.json(fullProperty);
+    return;
   }
-  res.json(fullProperty);
+
+  if (isOwner) {
+    const masked = maskPropertyForPublic(fullProperty);
+    res.json({
+      ...masked,
+      isOwner: true,
+      latitude: fullProperty.latitude,
+      longitude: fullProperty.longitude,
+      pendingChanges: fullProperty.pendingChanges ?? null,
+    });
+    return;
+  }
+
+  void db.insert(analytics)
+    .values({ propertyId: baseProperty.id, viewsCount: 1 })
+    .onConflictDoUpdate({
+      target: analytics.propertyId,
+      set: { viewsCount: sql`${analytics.viewsCount} + 1` }
+    })
+    .catch(() => {});
+  return res.json(maskPropertyForPublic(fullProperty));
 }));
 
 function sanitizePropertyInput(body: Record<string, unknown>) {
@@ -637,7 +705,7 @@ app.get('/api/video-thumbnail', wrap(async (req, res) => {
 
 async function attachPropertyOwner(
   propCode: string,
-  ownerData: { customerName?: string; phone?: string; contactId?: string; notes?: string } | null
+  ownerData: { customerName?: string; phone?: string; email?: string | null; profileId?: string | null; contactId?: string; notes?: string } | null
 ) {
   if (!ownerData || !propCode) return null;
   const ownerTag = `OWNER_OF:${propCode}`;
@@ -666,6 +734,8 @@ async function attachPropertyOwner(
           .set({
             customerName,
             phone,
+            email: ownerData.email ?? existing.email,
+            profileId: ownerData.profileId ?? existing.profileId,
             propertyInterests: interests,
           })
           .where(eq(crmEntries.id, ownerData.contactId))
@@ -674,17 +744,24 @@ async function attachPropertyOwner(
       }
     }
 
-    // Check if phone matches any existing contact
-    const existingByPhone = allCrm.find((c) => c.phone?.trim() === phone);
-    if (existingByPhone) {
-      const interests = Array.from(new Set([...(existingByPhone.propertyInterests || []), 'ROLE:SELLER', ownerTag]));
+    // Check by profileId, phone, or email
+    const existingMatch =
+      (ownerData.profileId ? allCrm.find((c) => c.profileId === ownerData.profileId) : undefined) ||
+      allCrm.find((c) => c.phone?.trim() === phone) ||
+      (ownerData.email ? allCrm.find((c) => c.email?.toLowerCase() === ownerData.email?.toLowerCase()) : undefined);
+
+    if (existingMatch) {
+      const interests = Array.from(new Set([...(existingMatch.propertyInterests || []), 'ROLE:SELLER', ownerTag]));
       const [updated] = await db
         .update(crmEntries)
         .set({
           customerName,
+          phone,
+          email: ownerData.email ?? existingMatch.email,
+          profileId: ownerData.profileId ?? existingMatch.profileId,
           propertyInterests: interests,
         })
-        .where(eq(crmEntries.id, existingByPhone.id))
+        .where(eq(crmEntries.id, existingMatch.id))
         .returning();
       return updated;
     }
@@ -693,8 +770,10 @@ async function attachPropertyOwner(
     const [created] = await db
       .insert(crmEntries)
       .values({
+        profileId: ownerData.profileId ?? null,
         customerName,
         phone,
+        email: ownerData.email ?? null,
         notes: ownerData.notes || `خاوەنی موڵکی #${propCode}`,
         propertyInterests: ['ROLE:SELLER', ownerTag],
         status: 'LEAD',
@@ -707,8 +786,107 @@ async function attachPropertyOwner(
   }
 }
 
+async function upsertProfileCrmContact(profile: {
+  id: string;
+  fullName: string;
+  phone: string;
+  email?: string | null;
+}) {
+  try {
+    const phone = profile.phone.trim();
+    const customerName = profile.fullName.trim();
+    if (!phone || !customerName) return null;
+
+    const allCrm = await db.select().from(crmEntries);
+    const existing =
+      allCrm.find((c) => c.profileId === profile.id) ||
+      allCrm.find((c) => c.phone?.trim() === phone) ||
+      (profile.email ? allCrm.find((c) => c.email?.toLowerCase() === profile.email?.toLowerCase()) : undefined);
+
+    if (existing) {
+      const interests = Array.from(new Set([...(existing.propertyInterests || []), 'ROLE:SELLER']));
+      const [updated] = await db
+        .update(crmEntries)
+        .set({
+          profileId: profile.id,
+          customerName,
+          phone,
+          email: profile.email ?? existing.email,
+          propertyInterests: interests,
+        })
+        .where(eq(crmEntries.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    const [created] = await db
+      .insert(crmEntries)
+      .values({
+        profileId: profile.id,
+        customerName,
+        phone,
+        email: profile.email ?? null,
+        notes: 'هەژماری شەخسی تۆمارکراو',
+        propertyInterests: ['ROLE:SELLER'],
+        status: 'LEAD',
+      })
+      .returning();
+    return created;
+  } catch (err) {
+    console.warn('[UpsertProfileCrmContact] Error:', err);
+    return null;
+  }
+}
+
+const TRACKED_EDIT_FIELDS = [
+  'title',
+  'description',
+  'propertyType',
+  'transactionType',
+  'areaSqm',
+  'price',
+  'currency',
+  'neighborhood',
+  'frontageMeters',
+  'streetWidth',
+  'streetWidth2',
+  'isCorner',
+  'nearestLandmark',
+  'dimensions',
+  'floors',
+  'bedrooms',
+  'bathrooms',
+  'facing',
+  'videoLink',
+  'images',
+] as const;
+
+function valuesEqual(a: unknown, b: unknown): boolean {
+  const norm = (v: unknown) => {
+    if (v === undefined || v === '') return null;
+    return v;
+  };
+  const na = norm(a);
+  const nb = norm(b);
+  if (Array.isArray(na) && Array.isArray(nb)) {
+    return na.length === nb.length && na.every((v, i) => v === nb[i]);
+  }
+  return na === nb;
+}
+
 app.post('/api/properties', requireAuth, wrap(async (req: AuthRequest, res) => {
   const isStaffOrAdmin = req.userRole === 'ADMIN' || req.userRole === 'STAFF';
+
+  let submitterProfile: typeof profiles.$inferSelect | undefined;
+  if (!isStaffOrAdmin) {
+    const [p] = await db.select().from(profiles).where(eq(profiles.id, req.userId as string)).limit(1);
+    submitterProfile = p;
+    if (!p?.phone?.trim()) {
+      res.status(400).json({ error: 'PHONE_REQUIRED' });
+      return;
+    }
+  }
+
   let code = isStaffOrAdmin && typeof req.body.code === 'string' ? req.body.code.trim() : '';
   if (code) {
     const existing = await db.select({ id: properties.id }).from(properties).where(eq(properties.code, code)).limit(1);
@@ -750,8 +928,16 @@ app.post('/api/properties', requireAuth, wrap(async (req: AuthRequest, res) => {
     })
     .returning();
 
-  if (req.body.ownerContact && (req.userRole === 'ADMIN' || req.userRole === 'STAFF')) {
+  if (isStaffOrAdmin && req.body.ownerContact) {
     await attachPropertyOwner(property.code, req.body.ownerContact);
+  } else if (!isStaffOrAdmin && submitterProfile?.phone) {
+    await attachPropertyOwner(property.code, {
+      profileId: submitterProfile.id,
+      customerName: submitterProfile.fullName,
+      phone: submitterProfile.phone,
+      email: submitterProfile.email,
+      notes: `خاوەنی موڵکی #${property.code}`,
+    });
   }
 
   await db.insert(analytics).values({ propertyId: property.id });
@@ -778,23 +964,30 @@ app.post('/api/properties/:id/bump', requireAuth, requireRole('ADMIN', 'STAFF'),
   res.json({ ok: true, bumpedAt: now.toISOString() });
 }));
 
-app.patch('/api/properties/:id', requireAuth, requireRole('ADMIN', 'STAFF'), wrap(async (req, res) => {
+app.patch('/api/properties/:id', requireAuth, wrap(async (req: AuthRequest, res) => {
   const target = param(req.params.id);
   const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(target);
-  const matchCond = isUuid 
+  const matchCond = isUuid
     ? or(eq(properties.id, target), eq(properties.code, target))
     : eq(properties.code, target);
 
-  const [existing] = await db.select({ id: properties.id, code: properties.code }).from(properties).where(matchCond);
+  const [existing] = await db.select().from(properties).where(matchCond).limit(1);
   if (!existing) {
     res.status(404).json({ error: 'Property not found' });
+    return;
+  }
+
+  const isStaffOrAdmin = req.userRole === 'ADMIN' || req.userRole === 'STAFF';
+  const isOwner = Boolean(req.userId && existing.submitterId === req.userId);
+  if (!isStaffOrAdmin && !isOwner) {
+    res.status(403).json({ error: 'Forbidden' });
     return;
   }
 
   const body = { ...req.body } as Record<string, unknown>;
   const updateData: Record<string, unknown> = {};
 
-  if (typeof body.code === 'string' && body.code.trim()) {
+  if (isStaffOrAdmin && typeof body.code === 'string' && body.code.trim()) {
     const newCode = body.code.trim();
     if (newCode !== existing.code) {
       const codeCheck = await db.select({ id: properties.id }).from(properties).where(eq(properties.code, newCode)).limit(1);
@@ -843,7 +1036,8 @@ app.patch('/api/properties/:id', requireAuth, requireRole('ADMIN', 'STAFF'), wra
   }
   if (body.latitude !== undefined) updateData.latitude = typeof body.latitude === 'number' ? body.latitude : Number(body.latitude) || 35.556;
   if (body.longitude !== undefined) updateData.longitude = typeof body.longitude === 'number' ? body.longitude : Number(body.longitude) || 45.432;
-  if (body.status !== undefined && ['PENDING', 'APPROVED', 'REJECTED', 'SOLD', 'RENTED'].includes(String(body.status))) {
+
+  if (isStaffOrAdmin && body.status !== undefined && ['PENDING', 'APPROVED', 'REJECTED', 'SOLD', 'RENTED'].includes(String(body.status))) {
     updateData.status = body.status as any;
   }
 
@@ -862,19 +1056,46 @@ app.patch('/api/properties/:id', requireAuth, requireRole('ADMIN', 'STAFF'), wra
       const link =
         updateData.videoLink !== undefined
           ? (updateData.videoLink as string | null)
-          : (
-              await db
-                .select({ videoLink: properties.videoLink })
-                .from(properties)
-                .where(eq(properties.id, existing.id))
-            )[0]?.videoLink ?? null;
+          : (existing.videoLink ?? null);
       videoThumb = await resolveVideoThumbnail(link);
     }
     Object.assign(updateData, syncPropertyMedia(images, videoThumb));
   }
 
-  if (body.ownerContact !== undefined) {
-    await attachPropertyOwner(existing.code, body.ownerContact as any);
+  if (!isStaffOrAdmin) {
+    // Personal owner edit -> track field diffs and send to PENDING for admin review
+    const prevChanges = (existing.pendingChanges as PendingChangesPayload | null)?.changes ?? {};
+    const mergedChanges: PendingChangesPayload['changes'] = { ...prevChanges };
+
+    for (const field of TRACKED_EDIT_FIELDS) {
+      if (!(field in updateData)) continue;
+      const originalBefore = field in prevChanges ? prevChanges[field].before : (existing as any)[field];
+      const nextAfter = updateData[field];
+      if (!valuesEqual(originalBefore, nextAfter)) {
+        mergedChanges[field] = { before: originalBefore ?? null, after: nextAfter ?? null };
+      } else {
+        delete mergedChanges[field];
+      }
+    }
+
+    updateData.status = 'PENDING';
+    updateData.pendingChanges = {
+      editedAt: new Date().toISOString(),
+      editedById: req.userId as string,
+      wasApproved: existing.status === 'APPROVED' || Boolean((existing.pendingChanges as PendingChangesPayload | null)?.wasApproved),
+      changes: mergedChanges,
+    } satisfies PendingChangesPayload;
+  } else {
+    // Admin/Staff approval of a PENDING or edited property bumps it to the top & clears diff
+    if (updateData.status === 'APPROVED') {
+      if (existing.status === 'PENDING' || existing.pendingChanges) {
+        updateData.bumpedAt = new Date();
+      }
+      updateData.pendingChanges = null;
+    }
+    if (body.ownerContact !== undefined) {
+      await attachPropertyOwner(existing.code, body.ownerContact as any);
+    }
   }
 
   const [property] = await db.update(properties)
@@ -883,25 +1104,6 @@ app.patch('/api/properties/:id', requireAuth, requireRole('ADMIN', 'STAFF'), wra
     .returning();
   invalidateListingCache();
   res.json(property);
-}));
-
-app.post('/api/properties/:id/bump', requireAuth, requireRole('ADMIN', 'STAFF'), wrap(async (req, res) => {
-  const target = param(req.params.id);
-  const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(target);
-  const matchCond = isUuid
-    ? or(eq(properties.id, target), eq(properties.code, target))
-    : eq(properties.code, target);
-
-  const [existing] = await db.select({ id: properties.id }).from(properties).where(matchCond).limit(1);
-  if (!existing) {
-    res.status(404).json({ error: 'Property not found' });
-    return;
-  }
-
-  const now = new Date();
-  await db.update(properties).set({ bumpedAt: now }).where(eq(properties.id, existing.id));
-  invalidateListingCache();
-  res.json({ ok: true, bumpedAt: now.toISOString() });
 }));
 
 app.delete('/api/properties/:id', requireAuth, requireRole('ADMIN'), wrap(async (req, res) => {
@@ -1073,12 +1275,79 @@ app.get('/api/me', requireAuth, wrap(async (req: AuthRequest, res) => {
     .where(and(eq(staff.profileId, profile.id), eq(staff.active, true)))
     .limit(1);
 
+  const effectivePhone = profile.phone?.trim() || linkedStaff?.phoneNumber || null;
+
   res.json({
     ...profile,
+    phone: effectivePhone,
+    needsProfileCompletion: profile.role === 'CLIENT' && !profile.phone?.trim(),
     username: emailToUsername(profile.email),
     photoUrl: linkedStaff?.photoUrl ?? null,
-    phoneNumber: linkedStaff?.phoneNumber ?? null,
+    phoneNumber: effectivePhone,
     position: linkedStaff?.position ?? null,
+  });
+}));
+
+app.put('/api/me/profile', requireAuth, wrap(async (req: AuthRequest, res) => {
+  const fullName = String(req.body?.fullName ?? '').trim();
+  const phone = String(req.body?.phone ?? '').trim();
+
+  if (fullName.length < 2) {
+    res.status(400).json({ error: 'تکایە ناوی تەواوت بنووسە' });
+    return;
+  }
+
+  const digitsOnly = phone.replace(/\D/g, '');
+  if (req.userRole === 'CLIENT' && digitsOnly.length < 7) {
+    res.status(400).json({ error: 'تکایە ژمارە تەلەفۆنێکی دروست بنووسە' });
+    return;
+  }
+
+  const [updated] = await db
+    .update(profiles)
+    .set({
+      fullName,
+      phone: phone || null,
+    })
+    .where(eq(profiles.id, req.userId as string))
+    .returning();
+
+  if (!updated) {
+    res.status(404).json({ error: 'Profile not found' });
+    return;
+  }
+
+  // Sync personal account into Customer Contacts (CRM) and attach to any submitted properties
+  if (updated.role === 'CLIENT' && updated.phone) {
+    await upsertProfileCrmContact({
+      id: updated.id,
+      fullName: updated.fullName,
+      phone: updated.phone,
+      email: updated.email,
+    });
+
+    const userProps = await db
+      .select({ code: properties.code })
+      .from(properties)
+      .where(eq(properties.submitterId, updated.id));
+
+    for (const p of userProps) {
+      await attachPropertyOwner(p.code, {
+        profileId: updated.id,
+        customerName: updated.fullName,
+        phone: updated.phone,
+        email: updated.email,
+        notes: `خاوەنی موڵکی #${p.code}`,
+      });
+    }
+  }
+
+  res.json({
+    ...updated,
+    phone: updated.phone ?? null,
+    phoneNumber: updated.phone ?? null,
+    needsProfileCompletion: updated.role === 'CLIENT' && !updated.phone?.trim(),
+    username: emailToUsername(updated.email),
   });
 }));
 

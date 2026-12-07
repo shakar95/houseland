@@ -17,7 +17,7 @@ export function BottomNav() {
     { to: '/', label: t.nav.properties, icon: Building2, end: true },
     { to: '/submit', label: t.nav.add, icon: PlusCircle, highlight: true },
     {
-      to: isStaff ? '/dashboard' : profile ? '/submit' : '/login',
+      to: isStaff ? '/dashboard' : profile ? '/my-properties' : '/login',
       label: isStaff ? t.nav.dashboard : profile ? t.nav.profile : t.auth.signIn,
       icon: User,
     },
