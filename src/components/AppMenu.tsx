@@ -11,10 +11,12 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Trash2,
   User,
   X,
 } from 'lucide-react';
 import { ChangePasswordModal } from '@/components/ChangePasswordModal';
+import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { signOut, supabase, supabaseConfigured } from '@/lib/supabase';
@@ -42,6 +44,7 @@ export function AppMenu({ className = '' }: { className?: string }) {
   const [active, setActive] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [pwModalOpen, setPwModalOpen] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
 
   const aboutActive = location.pathname === '/about';
   const isStaff = profile?.role === 'ADMIN' || profile?.role === 'STAFF';
@@ -257,6 +260,19 @@ export function AppMenu({ className = '' }: { className?: string }) {
                         <LogOut className="h-4 w-4 shrink-0" />
                         {t.auth.signOut}
                       </button>
+                      {profile.role === 'CLIENT' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            close();
+                            setDeleteAccountOpen(true);
+                          }}
+                          className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-400/90 transition hover:bg-red-950/50 hover:text-red-300"
+                        >
+                          <Trash2 className="h-4 w-4 shrink-0" />
+                          سڕینەوەی ئەکاونت
+                        </button>
+                      )}
                     </>
                   ) : (
                     <Link
@@ -276,6 +292,7 @@ export function AppMenu({ className = '' }: { className?: string }) {
         )}
 
       <ChangePasswordModal open={pwModalOpen} onClose={() => setPwModalOpen(false)} />
+      <DeleteAccountModal open={deleteAccountOpen} onClose={() => setDeleteAccountOpen(false)} />
     </>
   );
 }

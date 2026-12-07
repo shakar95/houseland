@@ -1382,6 +1382,78 @@ app.put('/api/me/password', requireAuth, wrap(async (req: AuthRequest, res) => {
   res.json({ ok: true });
 }));
 
+app.delete('/api/me', requireAuth, wrap(async (req: AuthRequest, res) => {
+  if (req.userRole === 'ADMIN' || req.userRole === 'STAFF') {
+    res.status(403).json({ error: 'ئەکاونتی ئەدمین و تیمی فرۆشتن ناتوانرێت لێرەوە بسڕێتەوە.' });
+    return;
+  }
+
+  const userId = req.userId as string;
+  const [profile] = await db
+    .select()
+    .from(profiles)
+    .where(eq(profiles.id, userId))
+    .limit(1);
+
+  if (!profile) {
+    res.status(404).json({ error: 'Profile not found' });
+    return;
+  }
+
+  // Ensure client contact and property ownership links remain preserved in CRM for Admin & Sales Team
+  const userProps = await db
+    .select({ code: properties.code })
+    .from(properties)
+    .where(eq(properties.submitterId, profile.id));
+
+  if (profile.phone?.trim()) {
+    await upsertProfileCrmContact({
+      id: profile.id,
+      fullName: profile.fullName,
+      phone: profile.phone,
+      email: profile.email,
+    });
+    for (const p of userProps) {
+      await attachPropertyOwner(p.code, {
+        profileId: profile.id,
+        customerName: profile.fullName,
+        phone: profile.phone,
+        email: profile.email,
+        notes: `خاوەنی موڵکی #${p.code} (ئەکاونت سڕاوەتەوە)`,
+      });
+    }
+  }
+
+  // Detach profile reference from CRM & properties while keeping all properties and CRM contacts intact
+  await db
+    .update(crmEntries)
+    .set({ profileId: null })
+    .where(eq(crmEntries.profileId, profile.id));
+
+  await db
+    .update(properties)
+    .set({ submitterId: null })
+    .where(eq(properties.submitterId, profile.id));
+
+  // Delete profile row
+  await db.delete(profiles).where(eq(profiles.id, profile.id));
+
+  // Delete Supabase Auth account so user cannot sign back in with the deleted credentials
+  if (profile.googleAuthId) {
+    try {
+      const admin = createSupabaseAdmin();
+      const { error } = await admin.auth.admin.deleteUser(profile.googleAuthId);
+      if (error) {
+        console.warn('[DeleteAccount] Supabase auth deleteUser warning:', error.message);
+      }
+    } catch (err) {
+      console.warn('[DeleteAccount] Supabase auth deleteUser error:', err);
+    }
+  }
+
+  res.json({ ok: true });
+}));
+
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
 if (process.env.NODE_ENV !== 'production') {

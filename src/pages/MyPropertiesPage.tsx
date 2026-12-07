@@ -21,6 +21,7 @@ import { resolveThumbnailUrl } from '@/lib/media';
 import { useNeighborhoods, getNeighborhoodLabelByName } from '@/hooks/useNeighborhoods';
 import { TeamContactModal } from '@/components/TeamContactModal';
 import { CompleteProfileModal } from '@/components/CompleteProfileModal';
+import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import type { Property } from '@/types';
 
 const DELETE_NOTICE_TEXT =
@@ -35,6 +36,7 @@ export function MyPropertiesPage() {
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<Property | null>(null);
   const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
 
   useEffect(() => {
     if (!profile) return;
@@ -130,6 +132,16 @@ export function MyPropertiesPage() {
               <PlusCircle className="h-4 w-4" />
               <span>زیادکردنی موڵک</span>
             </Link>
+            {profile.role === 'CLIENT' && (
+              <button
+                type="button"
+                onClick={() => setDeleteAccountOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-950/40 px-3 py-2 text-xs font-semibold text-red-300 hover:bg-red-900/50 transition"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>سڕینەوەی ئەکاونت</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -237,6 +249,11 @@ export function MyPropertiesPage() {
       <CompleteProfileModal
         forceOpen={editProfileOpen}
         onClose={() => setEditProfileOpen(false)}
+      />
+
+      <DeleteAccountModal
+        open={deleteAccountOpen}
+        onClose={() => setDeleteAccountOpen(false)}
       />
     </div>
   );
