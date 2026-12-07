@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
-import { Mail, Lock, LogIn, Wrench } from 'lucide-react';
+import { User, Lock, LogIn, Wrench } from 'lucide-react';
 import { signInWithGoogle, signInWithPassword } from '@/lib/supabase';
 import { getAuthErrorKey, getAuthErrorRaw } from '@/lib/authErrors';
 import { api } from '@/lib/api';
@@ -13,8 +13,8 @@ export function LoginPage() {
   const { t } = useLanguage();
   const { profile, loading, refreshProfile } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@houseland.iq');
-  const [password, setPassword] = useState('HouselandAdmin2026!');
+  const [email, setEmail] = useState(isDev ? 'admin@houseland.iq' : '');
+  const [password, setPassword] = useState(isDev ? 'HouselandAdmin2026!' : '');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -83,12 +83,16 @@ export function LoginPage() {
         <div>
           <label className="filter-label">{t.auth.email}</label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-royal-500" />
+            <User className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-royal-500" />
             <input
-              type="email"
+              type="text"
               required
-              autoComplete="email"
-              className="input-app !ps-10"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              placeholder="karwan / admin@houseland.iq"
+              className="input-app !ps-10 dir-ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />

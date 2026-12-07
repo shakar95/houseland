@@ -27,9 +27,10 @@ model Staff {
   photoUrl    String?  @map("photo_url")
   position    String
   phoneNumber String   @map("phone_number")
-  bio         String?
-  active      Boolean  @default(true)
-  profile     Profile? @relation(fields: [profileId], references: [id])
+  bio              String?
+  active           Boolean  @default(true)
+  showOnProperties Boolean  @default(true) @map("show_on_properties")
+  profile          Profile? @relation(fields: [profileId], references: [id])
 
   @@map("staff")
 }

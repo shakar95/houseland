@@ -20,14 +20,18 @@ export function DashboardLayout() {
   const { t, rtl } = useLanguage();
   const location = useLocation();
 
-  const links = [
-    { to: '/dashboard', end: true, label: 'ئینسایتس و ئامار', icon: BarChart3 },
-    { to: '/dashboard/properties', label: 'بەڕێوەبردنی موڵک', icon: Building2 },
-    { to: '/dashboard/crm', label: 'کڕیاران و CRM', icon: Users },
-    { to: '/dashboard/neighborhoods', label: 'گەڕەکەکان', icon: MapPin },
-    { to: '/dashboard/staff', label: 'ستاف و تیم', icon: UserCircle },
-    { to: '/dashboard/settings', label: 'ڕێکخستن', icon: Settings },
+  const isAdmin = profile?.role === 'ADMIN';
+
+  const allLinks = [
+    { to: '/dashboard', end: true, label: 'ئینسایتس و ئامار', icon: BarChart3, adminOnly: false },
+    { to: '/dashboard/properties', label: 'بەڕێوەبردنی موڵک', icon: Building2, adminOnly: false },
+    { to: '/dashboard/crm', label: 'کڕیاران و CRM', icon: Users, adminOnly: false },
+    { to: '/dashboard/neighborhoods', label: 'گەڕەکەکان', icon: MapPin, adminOnly: true },
+    { to: '/dashboard/staff', label: 'تیمی فرۆشتن', icon: UserCircle, adminOnly: true },
+    { to: '/dashboard/settings', label: 'ڕێکخستن', icon: Settings, adminOnly: true },
   ];
+
+  const links = allLinks.filter((l) => !l.adminOnly || isAdmin);
 
   if (loading) {
     return (

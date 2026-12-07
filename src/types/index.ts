@@ -60,11 +60,18 @@ export interface Analytics {
 
 export interface Staff {
   id: string;
+  profileId?: string | null;
   name: string;
   photoUrl?: string | null;
   position: string;
   phoneNumber: string;
   bio?: string | null;
+  active?: boolean;
+  showOnProperties?: boolean;
+  username?: string;
+  email?: string | null;
+  role?: 'ADMIN' | 'STAFF' | 'CLIENT' | null;
+  hasAccount?: boolean;
 }
 
 export interface CrmEntry {
@@ -95,6 +102,10 @@ export interface Profile {
   email: string;
   fullName: string;
   role: 'ADMIN' | 'STAFF' | 'CLIENT';
+  username?: string;
+  photoUrl?: string | null;
+  phoneNumber?: string | null;
+  position?: string | null;
 }
 
 export interface PropertyFilters {

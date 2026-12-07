@@ -59,6 +59,7 @@ export function SubmitPropertyPage() {
   const [message, setMessage] = useState('');
   const [messageIsError, setMessageIsError] = useState(false);
   const [imageError, setImageError] = useState('');
+  const [pendingSubmittedCode, setPendingSubmittedCode] = useState<string | null>(null);
 
   if (loading) return <p className="py-20 text-center">{t.common.loading}</p>;
 
@@ -77,6 +78,7 @@ export function SubmitPropertyPage() {
     );
   }
 
+  const isStaffUser = profile.role === 'ADMIN' || profile.role === 'STAFF';
   const showFloorsField = residentialTypes.has(form.propertyType);
   const isApartment = form.propertyType === 'APARTMENT';
   const floorsLabel = isApartment ? t.submit.floorLevelLabel : t.submit.floorsCountLabel;
@@ -103,6 +105,7 @@ export function SubmitPropertyPage() {
       const isStaffSubmit = profile?.role === 'ADMIN' || profile?.role === 'STAFF';
       const created = await api.post<Property>('/api/properties', {
         ...form,
+        code: isStaffSubmit ? form.code.trim() : '',
         title: `${enumLabel(form.propertyType)} — ${getNeighborhoodLabelByName(form.neighborhood, neighborhoods, lang)}`,
         currency: 'USD',
         images,
@@ -129,8 +132,14 @@ export function SubmitPropertyPage() {
 
       clearApiCache('/api/properties');
       if (form.videoLink) void prefetchPropertyVideo(form.videoLink);
-      setMessage(isStaffSubmit ? t.submit.successApproved : t.submit.success);
-      navigate('/');
+      if (isStaffSubmit) {
+        setMessage(t.submit.successApproved);
+        navigate('/');
+      } else {
+        setForm(empty);
+        setImageFiles([]);
+        setPendingSubmittedCode(created?.code || '');
+      }
     } catch (err) {
       setUploadingImages(false);
       setMessageIsError(true);
@@ -150,10 +159,44 @@ export function SubmitPropertyPage() {
     }
   };
 
+  if (pendingSubmittedCode !== null) {
+    return (
+      <div className="app-page flex min-h-[60vh] flex-col items-center justify-center py-12 text-center">
+        <div className="card-luxury w-full max-w-md space-y-4 p-6">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-gold-500/40 bg-gold-500/15 text-gold-400">
+            <span className="text-2xl">✓</span>
+          </div>
+          <h2 className="font-display text-xl font-bold text-gold-400">{t.submit.success}</h2>
+          {pendingSubmittedCode && (
+            <p className="text-sm text-royal-300">
+              {t.filters.code}: <span className="font-mono font-bold text-gold-300">#{pendingSubmittedCode}</span>
+            </p>
+          )}
+          <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="btn-gold flex-1 text-sm"
+            >
+              {t.nav.properties}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingSubmittedCode(null)}
+              className="btn-outline-gold flex-1 text-sm"
+            >
+              {t.app.addProperty}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="app-page pb-6">
       <h1 className="text-xl font-bold text-gold-400">{t.submit.pageTitle}</h1>
-      <p className="mt-2 text-royal-300">{t.submit.intro}</p>
+      {!isStaffUser && <p className="mt-2 text-royal-300">{t.submit.intro}</p>}
       <form onSubmit={handleSubmit} className="mt-8 space-y-6">
         <textarea
           className="input-luxury min-h-[120px]"
@@ -163,20 +206,22 @@ export function SubmitPropertyPage() {
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="filter-label">کۆدی موڵک (بۆ نموونە: 123)</label>
-            <input
-              type="text"
-              inputMode="numeric"
-              className="input-luxury mt-1"
-              placeholder="بەتاڵ جێبهێڵە بۆ ئۆتۆماتیک..."
-              value={form.code}
-              onChange={(e) => setForm({ ...form, code: e.target.value })}
-            />
+        {isStaffUser && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="filter-label">کۆدی موڵک (بۆ نموونە: 123)</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                className="input-luxury mt-1"
+                placeholder="بەتاڵ جێبهێڵە بۆ ئۆتۆماتیک..."
+                value={form.code}
+                onChange={(e) => setForm({ ...form, code: e.target.value })}
+              />
+            </div>
+            <div></div>
           </div>
-          <div></div>
-        </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="filter-label">{t.submit.propertyTypeLabel}</label>
@@ -423,7 +468,9 @@ export function SubmitPropertyPage() {
             ? t.submit.uploadingImages
             : submitting
               ? t.submit.submitting
-              : t.submit.submitButton}
+              : isStaffUser
+                ? t.submit.publishDirectlyButton
+                : t.submit.submitButton}
         </button>
       </form>
     </div>

@@ -25,9 +25,17 @@ export async function signInWithGoogle() {
   });
 }
 
-export async function signInWithPassword(email: string, password: string) {
+export const SALES_EMAIL_DOMAIN = 'houseland.iq';
+
+export function resolveLoginEmail(identifier: string): string {
+  const clean = identifier.trim().toLowerCase().replace(/^@+/, '');
+  return clean.includes('@') ? clean : `${clean}@${SALES_EMAIL_DOMAIN}`;
+}
+
+export async function signInWithPassword(identifier: string, password: string) {
   if (!supabaseConfigured) throw new Error('Supabase not configured');
   clearAuthTokenCache();
+  const email = resolveLoginEmail(identifier);
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
   setCachedAuthToken(data.session?.access_token ?? null);

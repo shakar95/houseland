@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Home, Lock, LogIn, Mail, X } from 'lucide-react';
+import { Home, Lock, LogIn, User, X } from 'lucide-react';
 import { signInWithGoogle, signInWithPassword } from '@/lib/supabase';
 import { getAuthErrorKey, getAuthErrorRaw } from '@/lib/authErrors';
 import { useAuth } from '@/context/AuthContext';
@@ -144,20 +144,23 @@ export function SignInModal({ open, onClose, onSuccess }: SignInModalProps) {
               onClick={() => setShowEmail(true)}
               className="mx-auto flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-royal-400 transition hover:bg-royal-800/60 hover:text-gold-300"
             >
-              <Mail className="h-3.5 w-3.5" />
+              <User className="h-3.5 w-3.5" />
               {t.auth.continueWithEmail}
             </button>
           ) : (
             <form onSubmit={handleEmailSubmit} className="space-y-3 rounded-xl border border-royal-700/60 bg-royal-900/50 p-3">
               <div className="relative">
-                <Mail className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-royal-500" />
+                <User className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-royal-500" />
                 <input
-                  type="email"
+                  type="text"
                   required
-                  autoComplete="email"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   autoFocus
                   placeholder={t.auth.email}
-                  className="input-app !py-2.5 !ps-10 text-sm"
+                  className="input-app !py-2.5 !ps-10 text-sm dir-ltr"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />

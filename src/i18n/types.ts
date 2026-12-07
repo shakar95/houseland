@@ -35,6 +35,13 @@ export type TranslationDict = {
     setupSuccess: string;
     setupFailed: string;
     noServiceKey: string;
+    changePassword: string;
+    newPassword: string;
+    confirmPassword: string;
+    passwordMinLength: string;
+    passwordMismatch: string;
+    passwordChanged: string;
+    savePassword: string;
   };
   hero: {
     tag: string;
@@ -111,6 +118,7 @@ export type TranslationDict = {
     signInDesc: string;
     continueGoogle: string;
     intro: string;
+    introDirectPublish: string;
     titlePlaceholder: string;
     descriptionPlaceholder: string;
     propertyTypeLabel: string;
@@ -151,6 +159,7 @@ export type TranslationDict = {
     videoPlaceholder: string;
     mapHint: string;
     submitButton: string;
+    publishDirectlyButton: string;
     submitting: string;
     success: string;
     successApproved: string;

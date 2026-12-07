@@ -83,6 +83,7 @@ export const staff = pgTable('staff', {
   phoneNumber: text('phone_number').notNull(),
   bio: text('bio'),
   active: boolean('active').default(true).notNull(),
+  showOnProperties: boolean('show_on_properties').default(true).notNull(),
 });
 
 // ——— Agency Settings Table ———

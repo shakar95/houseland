@@ -24,28 +24,52 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { PropertyImageGallery } from '@/components/PropertyImageGallery';
 import { ObfuscatedMap } from '@/components/maps/ObfuscatedMap';
-import type { Property } from '@/types';
+import type { Property, Staff } from '@/types';
+import { StaffAvatar } from '@/components/StaffAvatar';
 import { formatPrice, formatCountLabel, pickCountLabel, formatNumber } from '@/lib/format';
 import { useLanguage } from '@/context/LanguageContext';
 import { useNeighborhoods, getNeighborhoodLabelByName } from '@/hooks/useNeighborhoods';
 import { OwnerContactPicker, type OwnerContactData } from '@/components/OwnerContactPicker';
 import { getOwnerContact, saveOwnerContact } from '@/lib/ownerContactService';
 
-/* ── Fixed team contacts ───────────────────────────────────────────────── */
-const TEAM_CONTACTS = [
-  { name: 'حاجـی مـەهـدی',  phone: '07701524612' },
-  { name: 'کــــــکاروان',   phone: '07701529512' },
-  { name: 'هەوراز',          phone: '07701528112' },
-  { name: 'ڕاژان',           phone: '07701534612' },
-  { name: 'ڕەهێڵ',           phone: '07701536312' },
-  { name: 'حاجی بەرزان',    phone: '07701532193' },
+/* ── Fallback team contacts (used only if API is unreachable) ──────────── */
+const FALLBACK_TEAM_CONTACTS: { name: string; phoneNumber: string; photoUrl?: string | null }[] = [
+  { name: 'حاجی مەهدی', phoneNumber: '07701524612' },
+  { name: 'کاروان', phoneNumber: '07701529512' },
+  { name: 'هەوراز', phoneNumber: '07701528112' },
+  { name: 'ڕاژان', phoneNumber: '07701534612' },
+  { name: 'ڕەهێڵ', phoneNumber: '07701536312' },
+  { name: 'حاجی بەرزان', phoneNumber: '07701532193' },
 ];
+
+function toWhatsappNumber(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('964')) return digits;
+  if (digits.startsWith('0')) return `964${digits.slice(1)}`;
+  return digits;
+}
 
 function TeamContactModal({ isOpen, onClose, title }: {
   isOpen: boolean;
   onClose: () => void;
   title: string;
 }) {
+  const [contacts, setContacts] = useState<{ id?: string; name: string; phoneNumber: string; photoUrl?: string | null }[]>(
+    FALLBACK_TEAM_CONTACTS,
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    api
+      .get<Staff[]>('/api/staff', { auth: false, cacheMs: 30_000 })
+      .then((list) => {
+        if (Array.isArray(list) && list.length > 0) {
+          setContacts(list);
+        }
+      })
+      .catch(() => {});
+  }, [isOpen]);
+
   if (!isOpen) return null;
   return (
     <div
@@ -72,25 +96,28 @@ function TeamContactModal({ isOpen, onClose, title }: {
         </div>
 
         {/* Contact rows */}
-        <ul className="divide-y divide-royal-800/60">
-          {TEAM_CONTACTS.map((c) => (
-            <li key={c.phone} className="flex items-center justify-between gap-3 px-5 py-3.5">
-              <span className="font-semibold text-sm text-white">{c.name}</span>
+        <ul className="divide-y divide-royal-800/60 max-h-[60vh] overflow-y-auto">
+          {contacts.map((c) => (
+            <li key={c.id ?? c.phoneNumber} className="flex items-center justify-between gap-2.5 px-4 py-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <StaffAvatar src={c.photoUrl} name={c.name} size="sm" />
+                <span className="truncate font-semibold text-sm text-white">{c.name}</span>
+              </div>
               <div className="flex items-center gap-2 shrink-0">
                 <a
-                  href={`https://wa.me/964${c.phone.slice(1)}?text=${encodeURIComponent(title)}`}
+                  href={`https://wa.me/${toWhatsappNumber(c.phoneNumber)}?text=${encodeURIComponent(title)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/30 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/30 transition"
+                  className="flex items-center gap-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/30 transition"
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
                 </a>
                 <a
-                  href={`tel:${c.phone}`}
-                  className="flex items-center gap-1.5 rounded-xl bg-gold-500/15 border border-gold-500/30 px-3 py-2 text-xs font-mono font-bold text-gold-300 hover:bg-gold-500/25 transition dir-ltr"
+                  href={`tel:${c.phoneNumber}`}
+                  className="flex items-center gap-1.5 rounded-xl bg-gold-500/15 border border-gold-500/30 px-2.5 py-2 text-xs font-mono font-bold text-gold-300 hover:bg-gold-500/25 transition dir-ltr"
                 >
                   <Phone className="h-3.5 w-3.5" />
-                  {c.phone}
+                  {c.phoneNumber}
                 </a>
               </div>
             </li>

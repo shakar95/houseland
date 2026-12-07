@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useLanguage } from '@/context/LanguageContext';
+import { StaffAvatar } from '@/components/StaffAvatar';
 import type { Staff } from '@/types';
 
 export function AboutPage() {
@@ -19,9 +20,7 @@ export function AboutPage() {
       <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {staff.map((s) => (
           <div key={s.id} className="card-luxury p-6 text-center">
-            {s.photoUrl && (
-              <img src={s.photoUrl} alt={s.name} className="mx-auto h-24 w-24 rounded-full object-cover" />
-            )}
+            <StaffAvatar src={s.photoUrl} name={s.name} size="xl" className="mx-auto" />
             <h3 className="mt-4 font-display text-xl">{s.name}</h3>
             <p className="text-gold-400">{s.position}</p>
             <p className="mt-2 text-sm text-royal-300">{s.bio}</p>

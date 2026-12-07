@@ -11,6 +11,15 @@ import { requireAuth, requireRole, type AuthRequest } from './middleware/auth.js
 import { generatePropertyCode } from './utils/propertyCode.js';
 import { ensureTestUsers } from './ensureTestUsers.js';
 import {
+  listSalesTeamMembers,
+  createSalesTeamMember,
+  updateSalesTeamMember,
+  updateSalesTeamPassword,
+  deactivateSalesTeamMember,
+  emailToUsername,
+} from './salesTeam.js';
+import { createSupabaseAdmin } from './supabaseAdmin.js';
+import {
   ADMIN_LIST_COLUMNS,
   PUBLIC_LIST_COLUMNS,
   PUBLIC_STATUSES,
@@ -63,29 +72,46 @@ app.put('/api/agency', requireAuth, requireRole('ADMIN'), wrap(async (req: AuthR
   res.json(settings);
 }));
 
-// ——— Staff ———
+// ——— Staff / Sales Team ———
 app.get('/api/staff', wrap(async (_req, res) => {
-  const staffList = await db.select().from(staff).where(eq(staff.active, true));
+  const staffList = await db
+    .select({
+      id: staff.id,
+      name: staff.name,
+      photoUrl: staff.photoUrl,
+      position: staff.position,
+      phoneNumber: staff.phoneNumber,
+      bio: staff.bio,
+      active: staff.active,
+      showOnProperties: staff.showOnProperties,
+    })
+    .from(staff)
+    .where(and(eq(staff.active, true), eq(staff.showOnProperties, true)));
   res.json(staffList);
 }));
 
+app.get('/api/admin/sales-team', requireAuth, requireRole('ADMIN'), wrap(async (_req, res) => {
+  const members = await listSalesTeamMembers();
+  res.json(members);
+}));
+
 app.post('/api/staff', requireAuth, requireRole('ADMIN'), wrap(async (req, res) => {
-  const [newStaff] = await db.insert(staff).values(req.body).returning();
-  res.json(newStaff);
+  const member = await createSalesTeamMember(req.body);
+  res.status(201).json(member);
 }));
 
 app.put('/api/staff/:id', requireAuth, requireRole('ADMIN'), wrap(async (req, res) => {
-  const [updatedStaff] = await db.update(staff)
-    .set(req.body)
-    .where(eq(staff.id, param(req.params.id)))
-    .returning();
-  res.json(updatedStaff);
+  const member = await updateSalesTeamMember(param(req.params.id), req.body);
+  res.json(member);
+}));
+
+app.put('/api/staff/:id/password', requireAuth, requireRole('ADMIN'), wrap(async (req, res) => {
+  await updateSalesTeamPassword(param(req.params.id), String(req.body?.password ?? ''));
+  res.json({ ok: true });
 }));
 
 app.delete('/api/staff/:id', requireAuth, requireRole('ADMIN'), wrap(async (req, res) => {
-  await db.update(staff)
-    .set({ active: false })
-    .where(eq(staff.id, param(req.params.id)));
+  await deactivateSalesTeamMember(param(req.params.id));
   res.json({ ok: true });
 }));
 
@@ -682,7 +708,8 @@ async function attachPropertyOwner(
 }
 
 app.post('/api/properties', requireAuth, wrap(async (req: AuthRequest, res) => {
-  let code = req.body.code?.trim();
+  const isStaffOrAdmin = req.userRole === 'ADMIN' || req.userRole === 'STAFF';
+  let code = isStaffOrAdmin && typeof req.body.code === 'string' ? req.body.code.trim() : '';
   if (code) {
     const existing = await db.select({ id: properties.id }).from(properties).where(eq(properties.code, code)).limit(1);
     if (existing.length > 0) {
@@ -708,9 +735,8 @@ app.post('/api/properties', requireAuth, wrap(async (req: AuthRequest, res) => {
       : null;
   const media = syncPropertyMedia(images, videoThumb);
 
-  // Staff/admin listings go live immediately; public/client submissions need approval
-  const status =
-    req.userRole === 'ADMIN' || req.userRole === 'STAFF' ? 'APPROVED' : 'PENDING';
+  // Staff/admin listings go live immediately; personal/client submissions wait for admin approval
+  const status = isStaffOrAdmin ? 'APPROVED' : 'PENDING';
 
   const [property] = await db
     .insert(properties)
@@ -995,7 +1021,58 @@ app.get('/api/analytics/dashboard', requireAuth, requireRole('ADMIN', 'STAFF'), 
 // ——— Profile ———
 app.get('/api/me', requireAuth, wrap(async (req: AuthRequest, res) => {
   const [profile] = await db.select().from(profiles).where(eq(profiles.id, req.userId as string));
-  res.json(profile || null);
+  if (!profile) {
+    res.json(null);
+    return;
+  }
+  const [linkedStaff] = await db
+    .select({
+      photoUrl: staff.photoUrl,
+      phoneNumber: staff.phoneNumber,
+      position: staff.position,
+    })
+    .from(staff)
+    .where(and(eq(staff.profileId, profile.id), eq(staff.active, true)))
+    .limit(1);
+
+  res.json({
+    ...profile,
+    username: emailToUsername(profile.email),
+    photoUrl: linkedStaff?.photoUrl ?? null,
+    phoneNumber: linkedStaff?.phoneNumber ?? null,
+    position: linkedStaff?.position ?? null,
+  });
+}));
+
+app.put('/api/me/password', requireAuth, wrap(async (req: AuthRequest, res) => {
+  const password = String(req.body?.password ?? '');
+  if (password.length < 6) {
+    res.status(400).json({ error: 'Password must be at least 6 characters' });
+    return;
+  }
+
+  const [profile] = await db
+    .select()
+    .from(profiles)
+    .where(eq(profiles.id, req.userId as string))
+    .limit(1);
+
+  if (!profile?.googleAuthId) {
+    res.status(400).json({ error: 'Auth account not linked' });
+    return;
+  }
+
+  const admin = createSupabaseAdmin();
+  const { error } = await admin.auth.admin.updateUserById(profile.googleAuthId, {
+    password,
+    email_confirm: true,
+  });
+  if (error) {
+    res.status(400).json({ error: error.message });
+    return;
+  }
+
+  res.json({ ok: true });
 }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
@@ -1041,6 +1118,14 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
   }
 
   if (res.headersSent) return;
+  const statusCode =
+    err && typeof err === 'object' && 'statusCode' in err && typeof (err as { statusCode?: unknown }).statusCode === 'number'
+      ? (err as { statusCode: number }).statusCode
+      : undefined;
+  if (statusCode && statusCode >= 400 && statusCode < 500) {
+    res.status(statusCode).json({ error: message });
+    return;
+  }
   const detail = cause || message;
   const isUnique = /unique|duplicate/i.test(detail);
   res.status(isUnique ? 409 : 500).json({

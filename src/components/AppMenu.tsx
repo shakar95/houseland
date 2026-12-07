@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Check,
+  ContactRound,
   Info,
+  KeyRound,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -11,6 +13,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { ChangePasswordModal } from '@/components/ChangePasswordModal';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { signOut, supabase, supabaseConfigured } from '@/lib/supabase';
@@ -37,6 +40,7 @@ export function AppMenu({ className = '' }: { className?: string }) {
   const [visible, setVisible] = useState(false);
   const [active, setActive] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [pwModalOpen, setPwModalOpen] = useState(false);
 
   const aboutActive = location.pathname === '/about';
   const isStaff = profile?.role === 'ADMIN' || profile?.role === 'STAFF';
@@ -88,8 +92,11 @@ export function AppMenu({ className = '' }: { className?: string }) {
     if (!active) setVisible(false);
   };
 
+  const effectiveAvatar = profile?.photoUrl || avatarUrl;
   const displayName = profile?.fullName ?? t.app.guest;
-  const displayEmail = profile?.email ?? t.app.signInHint;
+  const displayEmail = profile?.username
+    ? `@${profile.username}`
+    : (profile?.email ?? t.app.signInHint);
 
   return (
     <>
@@ -138,8 +145,10 @@ export function AppMenu({ className = '' }: { className?: string }) {
                 <div className="relative px-5 pb-4">
                   <div className="-mt-14 flex items-end gap-3">
                     <div className="flex h-[5.5rem] w-[5.5rem] shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-royal-950 bg-gradient-to-br from-royal-700 to-royal-900 shadow-lg ring-2 ring-gold-500/30">
-                      {avatarUrl ? (
-                        <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
+                      {effectiveAvatar ? (
+                        <img src={effectiveAvatar} alt={displayName} className="h-full w-full object-cover" />
+                      ) : profile?.role === 'STAFF' ? (
+                        <ContactRound className="h-10 w-10 text-gold-400" strokeWidth={1.75} />
                       ) : profile ? (
                         <span className="text-xl font-bold text-gold-300">{getInitials(displayName)}</span>
                       ) : (
@@ -209,17 +218,30 @@ export function AppMenu({ className = '' }: { className?: string }) {
                   )}
 
                   {profile ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        close();
-                        signOut();
-                      }}
-                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-royal-200 transition hover:bg-royal-900 hover:text-red-300"
-                    >
-                      <LogOut className="h-4 w-4 shrink-0" />
-                      {t.auth.signOut}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          setPwModalOpen(true);
+                        }}
+                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-royal-200 transition hover:bg-royal-900 hover:text-gold-300"
+                      >
+                        <KeyRound className="h-4 w-4 shrink-0" />
+                        {t.auth.changePassword}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          signOut();
+                        }}
+                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-royal-200 transition hover:bg-royal-900 hover:text-red-300"
+                      >
+                        <LogOut className="h-4 w-4 shrink-0" />
+                        {t.auth.signOut}
+                      </button>
+                    </>
                   ) : (
                     <Link
                       to="/login"
@@ -236,6 +258,8 @@ export function AppMenu({ className = '' }: { className?: string }) {
           </div>,
           document.body,
         )}
+
+      <ChangePasswordModal open={pwModalOpen} onClose={() => setPwModalOpen(false)} />
     </>
   );
 }
