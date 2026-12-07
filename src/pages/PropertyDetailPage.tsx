@@ -19,8 +19,10 @@ import {
   UserPlus,
   X,
   Users,
+  RefreshCw,
+  Check,
 } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, clearApiCache } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { PropertyImageGallery } from '@/components/PropertyImageGallery';
 import { ObfuscatedMap } from '@/components/maps/ObfuscatedMap';
@@ -150,6 +152,8 @@ export function PropertyDetailPage() {
   const [showTeamModal, setShowTeamModal] = useState(false);
   const [editingOwner, setEditingOwner] = useState<OwnerContactData | null>(null);
   const [savingOwner, setSavingOwner] = useState(false);
+  const [bumping, setBumping] = useState(false);
+  const [bumpedOk, setBumpedOk] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [canExpand, setCanExpand] = useState(false);
   const descRef = useRef<HTMLDivElement>(null);
@@ -407,13 +411,49 @@ export function PropertyDetailPage() {
                 <p className="text-xs text-royal-300 mt-0.5">دەتوانیت هەموو زانیاری و تایبەتمەندی و وێنەکانی ئەم موڵکە دەستکاری بکەیت.</p>
               </div>
             </div>
-            <Link
-              to={`/property/${property.code}/edit`}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gold-500 px-5 py-2.5 text-sm font-bold text-royal-950 hover:bg-gold-400 transition shadow-lg w-full sm:w-auto shrink-0"
-            >
-              <Edit3 className="h-4 w-4" />
-              <span>{t.submit.editProperty}</span>
-            </Link>
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto shrink-0">
+              <button
+                type="button"
+                disabled={bumping}
+                onClick={async () => {
+                  if (!property) return;
+                  setBumping(true);
+                  setBumpedOk(false);
+                  try {
+                    await api.post(`/api/properties/${property.id}/bump`, {});
+                    clearApiCache('/api/properties');
+                    setBumpedOk(true);
+                    setTimeout(() => setBumpedOk(false), 3000);
+                  } finally {
+                    setBumping(false);
+                  }
+                }}
+                className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition shadow-lg flex-1 sm:flex-initial disabled:opacity-50 ${
+                  bumpedOk
+                    ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300'
+                    : 'border-gold-500/40 bg-royal-900/80 text-gold-300 hover:bg-gold-500/15 hover:border-gold-400'
+                }`}
+              >
+                {bumpedOk ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    <span>هاتەوە سەرەوە</span>
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className={`h-4 w-4 ${bumping ? 'animate-spin' : ''}`} />
+                    <span>{bumping ? 'نوێکردنەوە...' : 'نوێکردنەوە (هێنانە سەرەوە)'}</span>
+                  </>
+                )}
+              </button>
+              <Link
+                to={`/property/${property.code}/edit`}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gold-500 px-5 py-2.5 text-sm font-bold text-royal-950 hover:bg-gold-400 transition shadow-lg flex-1 sm:flex-initial"
+              >
+                <Edit3 className="h-4 w-4" />
+                <span>{t.submit.editProperty}</span>
+              </Link>
+            </div>
           </div>
 
           {/* Dedicated Owner Contact Card - Strictly Admin & Staff Only */}

@@ -1,4 +1,4 @@
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Menu, X, Home } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
@@ -11,7 +11,20 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const { profile } = useAuth();
   const { t } = useLanguage();
+  const location = useLocation();
   const isStaff = profile?.role === 'ADMIN' || profile?.role === 'STAFF';
+  const isHome = location.pathname === '/' || location.pathname === '/listings';
+
+  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (isHome) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const appMain = document.querySelector('.app-main');
+      if (appMain && appMain.scrollTop > 0) {
+        appMain.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  };
 
   const nav = [
     { to: '/', label: t.nav.home },
@@ -23,7 +36,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-royal-800/80 bg-royal-950/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4">
-        <Link to="/" className="flex items-center gap-2">
+        <Link to="/" onClick={handleLogoClick} className="flex items-center gap-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-gold-400 to-gold-600 text-royal-950">
             <Home className="h-5 w-5" />
           </div>

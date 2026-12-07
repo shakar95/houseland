@@ -301,8 +301,8 @@ function getPropertyOrderClause(sortParam?: unknown) {
   if (s === 'created_desc') {
     return desc(properties.createdAt);
   }
-  // Default: Sort by property code numerically from largest to smallest (descending)
-  return sql`CASE WHEN ${properties.code} ~ '^[0-9]+$' THEN (${properties.code})::bigint ELSE 0 END DESC, ${properties.code} DESC, ${properties.createdAt} DESC`;
+  // Default: Bumped/refreshed properties first (newest bump on top), then by property code numerically descending
+  return sql`${properties.bumpedAt} DESC NULLS LAST, CASE WHEN ${properties.code} ~ '^[0-9]+$' THEN (${properties.code})::bigint ELSE 0 END DESC, ${properties.code} DESC, ${properties.createdAt} DESC`;
 }
 
 app.get('/api/properties', wrap(async (req, res) => {
@@ -759,6 +759,25 @@ app.post('/api/properties', requireAuth, wrap(async (req: AuthRequest, res) => {
   res.json(property);
 }));
 
+app.post('/api/properties/:id/bump', requireAuth, requireRole('ADMIN', 'STAFF'), wrap(async (req, res) => {
+  const target = param(req.params.id);
+  const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(target);
+  const matchCond = isUuid
+    ? or(eq(properties.id, target), eq(properties.code, target))
+    : eq(properties.code, target);
+
+  const [existing] = await db.select({ id: properties.id }).from(properties).where(matchCond).limit(1);
+  if (!existing) {
+    res.status(404).json({ error: 'Property not found' });
+    return;
+  }
+
+  const now = new Date();
+  await db.update(properties).set({ bumpedAt: now }).where(eq(properties.id, existing.id));
+  invalidateListingCache();
+  res.json({ ok: true, bumpedAt: now.toISOString() });
+}));
+
 app.patch('/api/properties/:id', requireAuth, requireRole('ADMIN', 'STAFF'), wrap(async (req, res) => {
   const target = param(req.params.id);
   const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(target);
@@ -864,6 +883,25 @@ app.patch('/api/properties/:id', requireAuth, requireRole('ADMIN', 'STAFF'), wra
     .returning();
   invalidateListingCache();
   res.json(property);
+}));
+
+app.post('/api/properties/:id/bump', requireAuth, requireRole('ADMIN', 'STAFF'), wrap(async (req, res) => {
+  const target = param(req.params.id);
+  const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(target);
+  const matchCond = isUuid
+    ? or(eq(properties.id, target), eq(properties.code, target))
+    : eq(properties.code, target);
+
+  const [existing] = await db.select({ id: properties.id }).from(properties).where(matchCond).limit(1);
+  if (!existing) {
+    res.status(404).json({ error: 'Property not found' });
+    return;
+  }
+
+  const now = new Date();
+  await db.update(properties).set({ bumpedAt: now }).where(eq(properties.id, existing.id));
+  invalidateListingCache();
+  res.json({ ok: true, bumpedAt: now.toISOString() });
 }));
 
 app.delete('/api/properties/:id', requireAuth, requireRole('ADMIN'), wrap(async (req, res) => {

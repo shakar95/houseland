@@ -77,6 +77,16 @@ export function BottomNav() {
             key={to}
             to={to}
             end={end}
+            onClick={(e) => {
+              if (to === '/' && (location.pathname === '/' || location.pathname === '/listings')) {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                const appMain = document.querySelector('.app-main');
+                if (appMain && appMain.scrollTop > 0) {
+                  appMain.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }
+            }}
             className={`bottom-nav-item ${active ? 'bottom-nav-item-active' : ''}`}
           >
             <span className="bottom-nav-item-pill">

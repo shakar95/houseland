@@ -19,6 +19,17 @@ export function AppHeader() {
     }
   };
 
+  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (isHome) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const appMain = document.querySelector('.app-main');
+      if (appMain && appMain.scrollTop > 0) {
+        appMain.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  };
+
   return (
     <header className={`app-header ${isHome ? 'border-b-0' : 'border-b border-royal-800/80'}`}>
       {isHome ? (
@@ -33,7 +44,12 @@ export function AppHeader() {
           <BackIcon className="h-4.5 w-4.5 text-gold-300" />
         </button>
       )}
-      <Link to="/" dir="ltr" className="mx-auto flex items-center gap-2 active:scale-95 transition-transform duration-150">
+      <Link
+        to="/"
+        dir="ltr"
+        onClick={handleLogoClick}
+        className="mx-auto flex items-center gap-2 active:scale-95 transition-transform duration-150"
+      >
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-royal-950 shadow-md shadow-gold-500/25">
           <Home className="h-3.5 w-3.5" />
         </div>

@@ -137,6 +137,7 @@ export const properties = pgTable(
       .$defaultFn(() => new Date())
       .$onUpdate(() => new Date())
       .notNull(),
+    bumpedAt: timestamp('bumped_at', { withTimezone: true }),
   },
   (table) => [
     index('properties_status_idx').on(table.status),
