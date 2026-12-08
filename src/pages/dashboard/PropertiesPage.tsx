@@ -14,7 +14,6 @@ import {
   Building2,
   CheckSquare,
   FileText,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { api, clearApiCache } from '@/lib/api';
@@ -182,7 +181,8 @@ export function PropertiesPage() {
 
   // Fast Status Updater
   const handleUpdateStatus = async (p: Property, nextStatus: string) => {
-    if (p.status === nextStatus) return;
+    const hasPending = Boolean(p.pendingChanges && Object.keys(p.pendingChanges.changes || {}).length > 0);
+    if (p.status === nextStatus && !(nextStatus === 'APPROVED' && hasPending)) return;
     setUpdatingStatusId(p.id);
 
     // Optimistic update
@@ -202,7 +202,11 @@ export function PropertiesPage() {
       await api.patch(`/api/properties/${p.id}`, { status: nextStatus });
       clearApiCache('/api/properties');
       invalidateCache();
-      fetchSummaryStats();
+      if (hasPending && nextStatus === 'APPROVED') {
+        await reload();
+      } else {
+        fetchSummaryStats();
+      }
     } catch (err) {
       alert('نەتوانرا دۆخی موڵکەکە نوێبکرێتەوە');
       reload();
@@ -539,7 +543,7 @@ export function PropertiesPage() {
                             onClick={() => setReviewingProp(p)}
                             className="mt-1 inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 hover:bg-amber-500/25 transition"
                           >
-                            <Sparkles className="h-3 w-3" />
+                            <Clock className="h-3 w-3" />
                             <span>دەستکاریکراو ({changeCount} گۆڕانکاری) — بینین</span>
                           </button>
                         )}
@@ -698,7 +702,7 @@ export function PropertiesPage() {
                           onClick={() => setReviewingProp(p)}
                           className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300"
                         >
-                          <Sparkles className="h-3 w-3" />
+                          <Clock className="h-3 w-3" />
                           <span>دەستکاریکراو ({changeCount}) — بینینی گۆڕانکارییەکان</span>
                         </button>
                       )}

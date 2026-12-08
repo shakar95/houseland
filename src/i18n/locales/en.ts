@@ -34,7 +34,7 @@ const en: TranslationDict = {
     loginTitle: 'Sign in',
     loginSubtitle: 'Use your username or email and password',
     loginButton: 'Sign in',
-    continueWithEmail: 'Sign in with username / email',
+    continueWithEmail: 'Admin',
     orGoogle: 'Or continue with Google / Apple',
     invalidCredentials: 'Invalid username/email or password',
     checkEmail: 'Please confirm your email first',

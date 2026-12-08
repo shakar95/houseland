@@ -1062,8 +1062,10 @@ app.patch('/api/properties/:id', requireAuth, wrap(async (req: AuthRequest, res)
     Object.assign(updateData, syncPropertyMedia(images, videoThumb));
   }
 
+  let finalUpdateData: Record<string, unknown> = updateData;
+
   if (!isStaffOrAdmin) {
-    // Personal owner edit -> track field diffs and send to PENDING for admin review
+    // Personal owner edit -> track field diffs for admin review
     const prevChanges = (existing.pendingChanges as PendingChangesPayload | null)?.changes ?? {};
     const mergedChanges: PendingChangesPayload['changes'] = { ...prevChanges };
 
@@ -1078,20 +1080,62 @@ app.patch('/api/properties/:id', requireAuth, wrap(async (req: AuthRequest, res)
       }
     }
 
-    updateData.status = 'PENDING';
-    updateData.pendingChanges = {
-      editedAt: new Date().toISOString(),
-      editedById: req.userId as string,
-      wasApproved: existing.status === 'APPROVED' || Boolean((existing.pendingChanges as PendingChangesPayload | null)?.wasApproved),
-      changes: mergedChanges,
-    } satisfies PendingChangesPayload;
+    const nextPendingPayload: PendingChangesPayload | null =
+      Object.keys(mergedChanges).length > 0
+        ? {
+            editedAt: new Date().toISOString(),
+            editedById: req.userId as string,
+            wasApproved:
+              existing.status === 'APPROVED' ||
+              Boolean((existing.pendingChanges as PendingChangesPayload | null)?.wasApproved),
+            changes: mergedChanges,
+          }
+        : null;
+
+    if (existing.status === 'PENDING') {
+      // Never approved yet -> update draft columns directly while remaining PENDING
+      finalUpdateData.status = 'PENDING';
+      finalUpdateData.pendingChanges = nextPendingPayload;
+    } else {
+      // Already live (e.g. APPROVED) -> keep live columns & status untouched until office approves
+      finalUpdateData = {
+        pendingChanges: nextPendingPayload,
+        updatedAt: new Date(),
+      };
+    }
   } else {
-    // Admin/Staff approval of a PENDING or edited property bumps it to the top & clears diff
-    if (updateData.status === 'APPROVED') {
-      if (existing.status === 'PENDING' || existing.pendingChanges) {
-        updateData.bumpedAt = new Date();
+    // Admin/Staff approval of a PENDING or edited property applies staged changes, bumps to top & clears diff
+    if (updateData.status === 'APPROVED' || body.approvePendingChanges === true) {
+      const staged = (existing.pendingChanges as PendingChangesPayload | null)?.changes;
+      const hasExplicitFieldEdits = TRACKED_EDIT_FIELDS.some((f) => f in updateData);
+
+      if (staged && !hasExplicitFieldEdits) {
+        for (const [field, diff] of Object.entries(staged)) {
+          if ((TRACKED_EDIT_FIELDS as readonly string[]).includes(field)) {
+            finalUpdateData[field] = diff.after;
+          }
+        }
+        if ('images' in finalUpdateData || 'videoLink' in finalUpdateData) {
+          const nextImages = Array.isArray(finalUpdateData.images)
+            ? (finalUpdateData.images as string[]).filter(Boolean)
+            : (existing.images ?? []);
+          const nextVideo =
+            'videoLink' in finalUpdateData
+              ? (finalUpdateData.videoLink as string | null)
+              : (existing.videoLink ?? null);
+          const videoThumb =
+            nextImages.length === 0 && nextVideo
+              ? await resolveVideoThumbnail(nextVideo)
+              : null;
+          Object.assign(finalUpdateData, syncPropertyMedia(nextImages, videoThumb));
+        }
       }
-      updateData.pendingChanges = null;
+
+      finalUpdateData.status = 'APPROVED';
+      if (existing.status === 'PENDING' || existing.pendingChanges) {
+        finalUpdateData.bumpedAt = new Date();
+      }
+      finalUpdateData.pendingChanges = null;
     }
     if (body.ownerContact !== undefined) {
       await attachPropertyOwner(existing.code, body.ownerContact as any);
@@ -1099,7 +1143,7 @@ app.patch('/api/properties/:id', requireAuth, wrap(async (req: AuthRequest, res)
   }
 
   const [property] = await db.update(properties)
-    .set(updateData)
+    .set(finalUpdateData)
     .where(eq(properties.id, existing.id))
     .returning();
   invalidateListingCache();
@@ -1239,7 +1283,10 @@ app.get('/api/analytics/dashboard', requireAuth, requireRole('ADMIN', 'STAFF'), 
 
   const [{ count: sold }] = await db.select({ count: count() }).from(properties).where(eq(properties.status, 'SOLD'));
   const [{ count: rented }] = await db.select({ count: count() }).from(properties).where(eq(properties.status, 'RENTED'));
-  const [{ count: pending }] = await db.select({ count: count() }).from(properties).where(eq(properties.status, 'PENDING'));
+  const [{ count: pending }] = await db
+    .select({ count: count() })
+    .from(properties)
+    .where(or(eq(properties.status, 'PENDING'), sql`${properties.pendingChanges} IS NOT NULL`));
   const [{ count: active }] = await db.select({ count: count() }).from(properties).where(eq(properties.status, 'APPROVED'));
 
   const totals = all.reduce(

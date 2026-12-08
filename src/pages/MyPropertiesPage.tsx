@@ -11,7 +11,6 @@ import {
   PlusCircle,
   Phone,
   User,
-  Sparkles,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -60,16 +59,24 @@ export function MyPropertiesPage() {
     const hasPendingEdits = Boolean(p.pendingChanges && Object.keys(p.pendingChanges.changes || {}).length > 0);
     if (p.status === 'APPROVED') {
       return (
-        <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
-          <CheckCircle2 className="h-3.5 w-3.5" />
-          بڵاوکراوەتەوە
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            بڵاوکراوەتەوە
+          </span>
+          {hasPendingEdits && (
+            <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-300">
+              <Clock className="h-3.5 w-3.5" />
+              گۆڕانکاری لە چاوەڕوانیدایە
+            </span>
+          )}
+        </div>
       );
     }
     if (p.status === 'PENDING') {
       return (
         <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-300">
-          {hasPendingEdits ? <Sparkles className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+          <Clock className="h-3.5 w-3.5" />
           {hasPendingEdits ? 'گۆڕانکاری لە چاوەڕوانیدایە' : 'لە چاوەڕوانی پەسەندکردندایە'}
         </span>
       );

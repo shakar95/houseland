@@ -34,7 +34,7 @@ const ar: TranslationDict = {
     loginTitle: 'تسجيل الدخول',
     loginSubtitle: 'أدخل اسم المستخدم أو البريد وكلمة المرور',
     loginButton: 'دخول',
-    continueWithEmail: 'تسجيل الدخول باسم المستخدم / البريد',
+    continueWithEmail: 'أدمن',
     orGoogle: 'أو عبر Google / Apple',
     invalidCredentials: 'اسم المستخدم/البريد أو كلمة المرور غير صحيحة',
     checkEmail: 'يرجى تأكيد بريدك الإلكتروني',

@@ -1,4 +1,4 @@
-import { Sparkles, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Clock, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import type { PendingChangesPayload } from '@/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatPrice } from '@/lib/format';
@@ -78,7 +78,7 @@ export function PendingChangesPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-2.5">
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/35">
-            <Sparkles className="h-4 w-4" />
+            <Clock className="h-4 w-4" />
           </div>
           <div>
             <h4 className="text-xs sm:text-sm font-bold text-amber-200">

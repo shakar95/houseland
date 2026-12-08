@@ -6,6 +6,7 @@ import {
   gte,
   ilike,
   inArray,
+  isNotNull,
   lte,
   or,
   type SQL,
@@ -145,6 +146,12 @@ export function buildDrizzlePropertyConditions(
 
   if (!isAdmin) {
     conditions.push(inArray(properties.status, PUBLIC_STATUSES));
+  } else if (status === 'PENDING') {
+    const pendingCond = or(
+      eq(properties.status, 'PENDING'),
+      isNotNull(properties.pendingChanges),
+    );
+    if (pendingCond) conditions.push(pendingCond);
   } else if (status && status !== 'all') {
     conditions.push(eq(properties.status, status as PropertyStatus));
   }

@@ -34,7 +34,7 @@ const ku: TranslationDict = {
     loginTitle: 'چوونەژوورەوە',
     loginSubtitle: 'یوسەرنەیم یان ئیمەیڵ و وشەی نهێنی بنووسە',
     loginButton: 'چوونەژوورەوە',
-    continueWithEmail: 'چوونەژوورەوە بە یوسەرنەیم / ئیمەیڵ',
+    continueWithEmail: 'ئەدمین',
     orGoogle: 'یان بە گووگڵ / ئەپڵ',
     invalidCredentials: 'یوسەرنەیم/ئیمەیڵ یان وشەی نهێنی هەڵەیە',
     checkEmail: 'ئیمەیڵەکەت پشتڕاست بکەرەوە',

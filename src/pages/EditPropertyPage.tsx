@@ -80,27 +80,31 @@ export function EditPropertyPage() {
         setPropertyId(prop.id);
         setIsOwner(Boolean(prop.isOwner || (profile && prop.submitterId === profile.id)));
         setPendingChanges(prop.pendingChanges ?? null);
-        setExistingImages(prop.images || []);
+        const staged = !isAdmin ? prop.pendingChanges?.changes : undefined;
+        const pick = <K extends keyof Property>(field: K): Property[K] =>
+          staged && field in staged ? (staged[field].after as Property[K]) : prop[field];
+
+        setExistingImages((pick('images') as string[]) || []);
         setForm({
-          description: prop.description || '',
-          propertyType: prop.propertyType,
-          transactionType: prop.transactionType,
-          areaSqm: prop.areaSqm || 0,
-          price: prop.price || 0,
-          currency: (prop.currency as any) || 'USD',
-          frontageMeters: prop.frontageMeters ?? undefined,
-          streetWidth: prop.streetWidth ?? undefined,
-          streetWidth2: prop.streetWidth2 ?? undefined,
-          isCorner: Boolean(prop.isCorner),
-          nearestLandmark: prop.nearestLandmark || '',
-          dimensions: prop.dimensions || '',
-          floors: prop.floors ?? undefined,
-          bedrooms: prop.bedrooms ?? undefined,
-          facing: prop.facing || '',
-          neighborhood: prop.neighborhood || (neighborhoods.length > 0 ? neighborhoods[0].name : ''),
-          latitude: prop.latitude || 35.556,
-          longitude: prop.longitude || 45.432,
-          videoLink: prop.videoLink || '',
+          description: (pick('description') as string) || '',
+          propertyType: pick('propertyType') as string,
+          transactionType: pick('transactionType') as string,
+          areaSqm: (pick('areaSqm') as number) || 0,
+          price: (pick('price') as number) || 0,
+          currency: ((pick('currency') as string) as any) || 'USD',
+          frontageMeters: (pick('frontageMeters') as number | null) ?? undefined,
+          streetWidth: (pick('streetWidth') as number | null) ?? undefined,
+          streetWidth2: (pick('streetWidth2') as number | null) ?? undefined,
+          isCorner: Boolean(pick('isCorner')),
+          nearestLandmark: (pick('nearestLandmark') as string | null) || '',
+          dimensions: (pick('dimensions') as string | null) || '',
+          floors: (pick('floors') as number | null) ?? undefined,
+          bedrooms: (pick('bedrooms') as number | null) ?? undefined,
+          facing: (pick('facing') as string | null) || '',
+          neighborhood: (pick('neighborhood') as string) || (neighborhoods.length > 0 ? neighborhoods[0].name : ''),
+          latitude: (pick('latitude') as number) || 35.556,
+          longitude: (pick('longitude') as number) || 45.432,
+          videoLink: (pick('videoLink') as string | null) || '',
           status: prop.status,
           code: prop.code || '',
         });
@@ -341,7 +345,7 @@ export function EditPropertyPage() {
         <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-200">
           <Clock className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
           <span>
-            دوای پاشەکەوتکردنی گۆڕانکارییەکان، موڵکەکەت دەچێتە چاوەڕوانی پەسەندکردنی ئەدمین و دوای پەسەندکردن تازە دەبێتەوە و دەچێتە سەرەوە.
+            موڵکەکەت بە زانیارییەکانی پێشووی بەردەوام دەبێت لە پیشاندان تا گۆڕانکارییەکان لەلایەن نووسینگەوە پەسەند دەکرێن؛ دوای پەسەندکردن زانیارییەکانی نوێ دەبێتەوە و دەچێتە سەرەوە.
           </span>
         </div>
       )}
