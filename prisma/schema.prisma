@@ -31,6 +31,7 @@ model Staff {
   bio              String?
   active           Boolean  @default(true)
   showOnProperties Boolean  @default(true) @map("show_on_properties")
+  sortOrder        Int      @default(0) @map("sort_order")
   profile          Profile? @relation(fields: [profileId], references: [id])
 
   @@map("staff")
@@ -45,6 +46,9 @@ model AgencySettings {
   whatsapp       String
   address        String
   email          String?
+  aboutTitle     String? @map("about_title")
+  aboutContent   String? @map("about_content")
+  socialLinks    Json    @default("[]") @map("social_links")
 
   @@map("agency_settings")
 }

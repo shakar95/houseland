@@ -1,3 +1,21 @@
+export type SocialPlatform =
+  | 'facebook'
+  | 'instagram'
+  | 'tiktok'
+  | 'youtube'
+  | 'snapchat'
+  | 'telegram'
+  | 'whatsapp'
+  | 'x'
+  | 'website';
+
+export interface SocialLink {
+  id: string;
+  platform: SocialPlatform;
+  label?: string;
+  url: string;
+}
+
 export interface AgencySettings {
   id: string;
   name: string;
@@ -7,6 +25,9 @@ export interface AgencySettings {
   whatsapp: string;
   address: string;
   email?: string | null;
+  aboutTitle?: string | null;
+  aboutContent?: string | null;
+  socialLinks?: SocialLink[];
 }
 
 export interface PendingChangeItem {

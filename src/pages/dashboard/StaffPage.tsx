@@ -18,6 +18,9 @@ import {
   Camera,
   ShieldCheck,
   Loader2,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import { api, clearApiCache } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -143,11 +146,29 @@ function AvatarPicker({
 /* ─── Sales Member Card ─────────────────────────────────────────────── */
 function SalesMemberCard({
   member,
+  index,
+  total,
+  isDragging,
+  isDragOver,
+  onDragStart,
+  onDragOver,
+  onDrop,
+  onDragEnd,
+  onMove,
   onSave,
   onChangePassword,
   onDelete,
 }: {
   member: Staff;
+  index: number;
+  total: number;
+  isDragging: boolean;
+  isDragOver: boolean;
+  onDragStart: () => void;
+  onDragOver: (e: React.DragEvent) => void;
+  onDrop: (e: React.DragEvent) => void;
+  onDragEnd: () => void;
+  onMove: (delta: -1 | 1) => void;
   onSave: (
     id: string,
     data: {
@@ -254,7 +275,58 @@ function SalesMemberCard({
   };
 
   return (
-    <div className="card-luxury overflow-hidden transition-all duration-300">
+    <div
+      draggable={!editing}
+      onDragStart={(e) => {
+        if (editing) return;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', member.id);
+        onDragStart();
+      }}
+      onDragOver={(e) => {
+        if (editing) return;
+        onDragOver(e);
+      }}
+      onDrop={(e) => {
+        if (editing) return;
+        onDrop(e);
+      }}
+      onDragEnd={onDragEnd}
+      className={`card-luxury overflow-hidden transition-all duration-200 ${
+        isDragging ? 'opacity-45 scale-[0.98] border-gold-400' : ''
+      } ${isDragOver ? 'ring-2 ring-gold-400 border-gold-400 shadow-lg shadow-gold-500/20' : ''}`}
+    >
+      {!editing && (
+        <div className="flex items-center justify-between gap-2 border-b border-royal-800/50 bg-royal-950/35 px-4 py-1.5">
+          <div className="flex items-center gap-2 text-[11px] font-semibold text-royal-400 cursor-grab active:cursor-grabbing select-none">
+            <GripVertical className="h-4 w-4 text-gold-400/80" />
+            <span className="rounded-md bg-royal-900 px-1.5 py-0.5 font-mono text-[10px] text-gold-300 border border-royal-700/70">
+              #{index + 1}
+            </span>
+            <span>ڕاکێشە بۆ گۆڕینی شوێن</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={index === 0}
+              onClick={() => onMove(-1)}
+              title="بەرەو پێشەوە"
+              className="flex h-6 w-6 items-center justify-center rounded-lg border border-royal-800 bg-royal-900/70 text-royal-300 hover:border-gold-500/40 hover:text-gold-300 disabled:opacity-30 transition"
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={index === total - 1}
+              onClick={() => onMove(1)}
+              title="بەرەو دواوە"
+              className="flex h-6 w-6 items-center justify-center rounded-lg border border-royal-800 bg-royal-900/70 text-royal-300 hover:border-gold-500/40 hover:text-gold-300 disabled:opacity-30 transition"
+            >
+              <ArrowDown className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
       {/* ── Body ── */}
       <div className="p-4 sm:p-5">
         {editing ? (
@@ -727,6 +799,51 @@ export function StaffPage() {
   const { profile } = useAuth();
   const [members, setMembers] = useState<Staff[]>([]);
   const [loading, setLoading] = useState(true);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [reordering, setReordering] = useState(false);
+
+  const persistOrder = async (nextList: Staff[], prevList: Staff[]) => {
+    setMembers(nextList);
+    setReordering(true);
+    try {
+      await api.put('/api/admin/sales-team/reorder', {
+        orderedIds: nextList.map((m) => m.id),
+      });
+      clearApiCache('/api/staff');
+    } catch {
+      setMembers(prevList);
+    } finally {
+      setReordering(false);
+    }
+  };
+
+  const handleDropOn = (targetId: string) => {
+    if (!draggedId || draggedId === targetId) {
+      setDraggedId(null);
+      setDragOverId(null);
+      return;
+    }
+    const fromIdx = members.findIndex((m) => m.id === draggedId);
+    const toIdx = members.findIndex((m) => m.id === targetId);
+    setDraggedId(null);
+    setDragOverId(null);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const next = [...members];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    void persistOrder(next, members);
+  };
+
+  const handleMove = (index: number, delta: -1 | 1) => {
+    const targetIdx = index + delta;
+    if (targetIdx < 0 || targetIdx >= members.length) return;
+    const next = [...members];
+    const [moved] = next.splice(index, 1);
+    next.splice(targetIdx, 0, moved);
+    void persistOrder(next, members);
+  };
 
   const load = async () => {
     try {
@@ -792,6 +909,7 @@ export function StaffPage() {
             <h1 className="font-display text-2xl font-bold text-gold-400">تیمی فرۆشتن</h1>
             <p className="text-xs text-royal-400 mt-0.5">
               {members.length} ئەندام · دەتوانن ڕاستەوخۆ موڵک بڵاوبکەنەوە بەبێ ئەپروڤی ئەدمین
+              {reordering ? ' · پاشەکەوتکردنی ڕیزبەندی...' : ''}
             </p>
           </div>
         </div>
@@ -813,10 +931,28 @@ export function StaffPage() {
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {members.map((m) => (
+          {members.map((m, idx) => (
             <SalesMemberCard
               key={m.id}
               member={m}
+              index={idx}
+              total={members.length}
+              isDragging={draggedId === m.id}
+              isDragOver={dragOverId === m.id && draggedId !== m.id}
+              onDragStart={() => setDraggedId(m.id)}
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (dragOverId !== m.id) setDragOverId(m.id);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                handleDropOn(m.id);
+              }}
+              onDragEnd={() => {
+                setDraggedId(null);
+                setDragOverId(null);
+              }}
+              onMove={(delta) => handleMove(idx, delta)}
               onSave={handleSave}
               onChangePassword={handleChangePassword}
               onDelete={handleDelete}

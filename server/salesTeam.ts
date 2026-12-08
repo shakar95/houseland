@@ -1,4 +1,4 @@
-import { eq, and, ne } from 'drizzle-orm';
+import { eq, and, ne, asc, sql } from 'drizzle-orm';
 import { db, profiles, staff } from './db/index.js';
 import { createSupabaseAdmin } from './supabaseAdmin.js';
 
@@ -146,9 +146,24 @@ export async function listSalesTeamMembers(): Promise<SalesMemberResponse[]> {
     })
     .from(staff)
     .leftJoin(profiles, eq(staff.profileId, profiles.id))
-    .where(eq(staff.active, true));
+    .where(eq(staff.active, true))
+    .orderBy(asc(staff.sortOrder), asc(staff.id));
 
   return rows.map((r) => formatSalesMember(r.staff, r.profile));
+}
+
+export async function reorderSalesTeamMembers(orderedIds: string[]): Promise<void> {
+  const cleanIds = orderedIds.filter((id) => typeof id === 'string' && id.trim().length > 0);
+  if (cleanIds.length === 0) return;
+
+  await db.transaction(async (tx) => {
+    for (let i = 0; i < cleanIds.length; i += 1) {
+      await tx
+        .update(staff)
+        .set({ sortOrder: i })
+        .where(eq(staff.id, cleanIds[i]));
+    }
+  });
 }
 
 export async function createSalesTeamMember(input: {
@@ -271,6 +286,9 @@ export async function createSalesTeamMember(input: {
       .returning();
     staffRow = reactivated;
   } else {
+    const [{ maxOrder }] = await db
+      .select({ maxOrder: sql<number>`coalesce(max(${staff.sortOrder}), -1)::int` })
+      .from(staff);
     const [createdStaff] = await db
       .insert(staff)
       .values({
@@ -282,6 +300,7 @@ export async function createSalesTeamMember(input: {
         bio,
         active: true,
         showOnProperties,
+        sortOrder: Number(maxOrder ?? -1) + 1,
       })
       .returning();
     staffRow = createdStaff;

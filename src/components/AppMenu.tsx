@@ -18,10 +18,13 @@ import {
 import { ChangePasswordModal } from '@/components/ChangePasswordModal';
 import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import { SignInModal } from '@/components/SignInModal';
+import { SocialLinksBar } from '@/components/SocialLinksBar';
+import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { signOut, supabase, supabaseConfigured } from '@/lib/supabase';
 import type { Lang } from '@/i18n';
+import type { AgencySettings, SocialLink } from '@/types';
 
 const langs: Lang[] = ['ku', 'ar', 'en'];
 const COVER_IMAGE =
@@ -47,6 +50,7 @@ export function AppMenu({ className = '' }: { className?: string }) {
   const [pwModalOpen, setPwModalOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
 
   const aboutActive = location.pathname === '/about';
   const isStaff = profile?.role === 'ADMIN' || profile?.role === 'STAFF';
@@ -82,6 +86,13 @@ export function AppMenu({ className = '' }: { className?: string }) {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, close]);
+
+  useEffect(() => {
+    api
+      .get<AgencySettings | null>('/api/agency', { auth: false, cacheMs: 5_000 })
+      .then((a) => setSocialLinks(Array.isArray(a?.socialLinks) ? a.socialLinks : []))
+      .catch(() => {});
+  }, [open]);
 
   useEffect(() => {
     if (!supabaseConfigured || !profile) {
@@ -290,6 +301,16 @@ export function AppMenu({ className = '' }: { className?: string }) {
                     </button>
                   )}
                 </nav>
+
+                {socialLinks.length > 0 && (
+                  <>
+                    <div className="my-4 border-t border-royal-800" />
+                    <p className="px-1 mb-2 text-[10px] font-semibold uppercase tracking-wide text-royal-500">
+                      سۆشیال میدیا
+                    </p>
+                    <SocialLinksBar links={socialLinks} compact />
+                  </>
+                )}
               </div>
             </aside>
           </div>,

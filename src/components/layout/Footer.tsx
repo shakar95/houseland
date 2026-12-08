@@ -3,6 +3,7 @@ import { Phone, MapPin, MessageCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useLanguage } from '@/context/LanguageContext';
 import { APP_NAME } from '@/lib/brand';
+import { SocialLinksBar } from '@/components/SocialLinksBar';
 import type { AgencySettings } from '@/types';
 
 export function Footer() {
@@ -19,6 +20,9 @@ export function Footer() {
         <div>
           <h3 className="font-display text-2xl text-gold-400">{agency?.name ?? APP_NAME}</h3>
           <p className="mt-2 text-sm text-royal-300">{t.footer.tagline}</p>
+          <div className="mt-4">
+            <SocialLinksBar links={agency?.socialLinks} compact />
+          </div>
         </div>
         <div className="space-y-3 text-sm text-royal-200">
           {agency?.phonePrimary && (

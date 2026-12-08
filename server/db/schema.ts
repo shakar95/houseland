@@ -14,6 +14,13 @@ import {
 } from 'drizzle-orm/pg-core';
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 
+export interface SocialLinkItem {
+  id: string;
+  platform: string;
+  label?: string;
+  url: string;
+}
+
 /** App-side UUID — DB columns often have no gen_random_uuid() default (Prisma @default(uuid())). */
 const uuidPk = () => uuid('id').primaryKey().$defaultFn(() => randomUUID());
 
@@ -98,6 +105,7 @@ export const staff = pgTable('staff', {
   bio: text('bio'),
   active: boolean('active').default(true).notNull(),
   showOnProperties: boolean('show_on_properties').default(true).notNull(),
+  sortOrder: integer('sort_order').default(0).notNull(),
 });
 
 // ——— Agency Settings Table ———
@@ -110,6 +118,9 @@ export const agencySettings = pgTable('agency_settings', {
   whatsapp: text('whatsapp').notNull(),
   address: text('address').notNull(),
   email: text('email'),
+  aboutTitle: text('about_title'),
+  aboutContent: text('about_content'),
+  socialLinks: jsonb('social_links').$type<SocialLinkItem[]>().default([]).notNull(),
 });
 
 // ——— Properties Table ———

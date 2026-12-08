@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url';
 import { prisma } from './prisma.js';
 import { db } from './db/index.js';
 import { agencySettings, staff, profiles, properties, analytics, contracts, crmEntries, neighborhoods, propertyDetailsMv, type PendingChangesPayload } from './db/schema.js';
-import { eq, desc, and, or, sql, inArray, ilike, count } from 'drizzle-orm';
+import { eq, desc, and, or, sql, inArray, ilike, count, asc } from 'drizzle-orm';
 import { requireAuth, optionalAuth, requireRole, type AuthRequest } from './middleware/auth.js';
 import { generatePropertyCode } from './utils/propertyCode.js';
 import { ensureTestUsers } from './ensureTestUsers.js';
@@ -16,6 +16,7 @@ import {
   updateSalesTeamMember,
   updateSalesTeamPassword,
   deactivateSalesTeamMember,
+  reorderSalesTeamMembers,
   emailToUsername,
 } from './salesTeam.js';
 import { createSupabaseAdmin } from './supabaseAdmin.js';
@@ -61,9 +62,32 @@ app.get('/api/agency', wrap(async (_req, res) => {
 }));
 
 app.put('/api/agency', requireAuth, requireRole('ADMIN'), wrap(async (req: AuthRequest, res) => {
-  const { id, ...updateData } = req.body;
+  const { id, socialLinks, ...rest } = req.body ?? {};
+  const cleanSocialLinks = Array.isArray(socialLinks)
+    ? socialLinks
+        .filter((s: any) => s && typeof s.url === 'string' && s.url.trim())
+        .map((s: any, idx: number) => ({
+          id: typeof s.id === 'string' && s.id.trim() ? s.id.trim() : `social-${Date.now()}-${idx}`,
+          platform: typeof s.platform === 'string' && s.platform.trim() ? s.platform.trim() : 'website',
+          label: typeof s.label === 'string' ? s.label.trim() : '',
+          url: s.url.trim(),
+        }))
+    : undefined;
+
+  const updateData = {
+    ...rest,
+    ...(cleanSocialLinks !== undefined ? { socialLinks: cleanSocialLinks } : {}),
+  };
+
   const [settings] = await db.insert(agencySettings)
-    .values({ id: 'default', ...req.body })
+    .values({
+      id: 'default',
+      name: String(rest.name || 'Houseland Real Estate'),
+      phonePrimary: String(rest.phonePrimary || ''),
+      whatsapp: String(rest.whatsapp || ''),
+      address: String(rest.address || ''),
+      ...updateData,
+    })
     .onConflictDoUpdate({
       target: agencySettings.id,
       set: updateData,
@@ -86,13 +110,20 @@ app.get('/api/staff', wrap(async (_req, res) => {
       showOnProperties: staff.showOnProperties,
     })
     .from(staff)
-    .where(and(eq(staff.active, true), eq(staff.showOnProperties, true)));
+    .where(and(eq(staff.active, true), eq(staff.showOnProperties, true)))
+    .orderBy(asc(staff.sortOrder), asc(staff.id));
   res.json(staffList);
 }));
 
 app.get('/api/admin/sales-team', requireAuth, requireRole('ADMIN'), wrap(async (_req, res) => {
   const members = await listSalesTeamMembers();
   res.json(members);
+}));
+
+app.put('/api/admin/sales-team/reorder', requireAuth, requireRole('ADMIN'), wrap(async (req, res) => {
+  const orderedIds = Array.isArray(req.body?.orderedIds) ? (req.body.orderedIds as string[]) : [];
+  await reorderSalesTeamMembers(orderedIds);
+  res.json({ ok: true });
 }));
 
 app.post('/api/staff', requireAuth, requireRole('ADMIN'), wrap(async (req, res) => {
