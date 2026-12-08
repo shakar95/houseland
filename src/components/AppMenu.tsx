@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { ChangePasswordModal } from '@/components/ChangePasswordModal';
 import { DeleteAccountModal } from '@/components/DeleteAccountModal';
+import { SignInModal } from '@/components/SignInModal';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { signOut, supabase, supabaseConfigured } from '@/lib/supabase';
@@ -45,6 +46,7 @@ export function AppMenu({ className = '' }: { className?: string }) {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [pwModalOpen, setPwModalOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
+  const [signInOpen, setSignInOpen] = useState(false);
 
   const aboutActive = location.pathname === '/about';
   const isStaff = profile?.role === 'ADMIN' || profile?.role === 'STAFF';
@@ -275,14 +277,17 @@ export function AppMenu({ className = '' }: { className?: string }) {
                       )}
                     </>
                   ) : (
-                    <Link
-                      to="/login"
-                      onClick={close}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        close();
+                        setSignInOpen(true);
+                      }}
                       className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gold-300 transition hover:bg-royal-900"
                     >
                       <LogIn className="h-4 w-4 shrink-0" />
                       {t.auth.signIn}
-                    </Link>
+                    </button>
                   )}
                 </nav>
               </div>
@@ -293,6 +298,7 @@ export function AppMenu({ className = '' }: { className?: string }) {
 
       <ChangePasswordModal open={pwModalOpen} onClose={() => setPwModalOpen(false)} />
       <DeleteAccountModal open={deleteAccountOpen} onClose={() => setDeleteAccountOpen(false)} />
+      <SignInModal open={signInOpen} onClose={() => setSignInOpen(false)} />
     </>
   );
 }

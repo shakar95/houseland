@@ -11,6 +11,7 @@ export function BottomNav() {
   const location = useLocation();
   const navigate = useNavigate();
   const [signInOpen, setSignInOpen] = useState(false);
+  const [signInTarget, setSignInTarget] = useState<string | null>('/submit');
   const isStaff = profile?.role === 'ADMIN' || profile?.role === 'STAFF';
 
   const tabs = [
@@ -60,15 +61,39 @@ export function BottomNav() {
                 renderFab(label, undefined, to)
               ) : (
                 <>
-                  {renderFab(label, () => setSignInOpen(true))}
+                  {renderFab(label, () => {
+                    setSignInTarget('/submit');
+                    setSignInOpen(true);
+                  })}
                   <SignInModal
                     open={signInOpen}
                     onClose={() => setSignInOpen(false)}
-                    onSuccess={() => navigate('/submit')}
+                    onSuccess={() => {
+                      if (signInTarget) navigate(signInTarget);
+                    }}
                   />
                 </>
               )}
             </div>
+          );
+        }
+
+        if (to === '/login' && !profile) {
+          return (
+            <button
+              key={to}
+              type="button"
+              onClick={() => {
+                setSignInTarget(null);
+                setSignInOpen(true);
+              }}
+              className="bottom-nav-item"
+            >
+              <span className="bottom-nav-item-pill">
+                <Icon className="h-5 w-5" strokeWidth={2} />
+              </span>
+              <span className="bottom-nav-item-label">{label}</span>
+            </button>
           );
         }
 
