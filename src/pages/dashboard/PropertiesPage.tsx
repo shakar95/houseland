@@ -907,6 +907,11 @@ export function PropertiesPage() {
                     onChange={(e) => setContractForm({ ...contractForm, amount: Number(e.target.value) })}
                     required
                   />
+                  {Number(contractForm.amount) > 0 && (
+                    <p className="mt-1 text-[11px] font-semibold text-gold-400">
+                      {formatPrice(Number(contractForm.amount), 'USD', 'ku')}
+                    </p>
+                  )}
                 </div>
 
                 <div>

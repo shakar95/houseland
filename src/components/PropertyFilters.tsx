@@ -1,4 +1,5 @@
 import { useLanguage } from '@/context/LanguageContext';
+import { formatKurdishUsd, fromLocalizedDigits } from '@/lib/format';
 import type { PropertyFilters as Filters } from '@/types';
 import { NeighborhoodSingleSelect } from './NeighborhoodSingleSelect';
 
@@ -71,11 +72,33 @@ export function PropertyFiltersPanel({ filters, onChange }: Props) {
       </div>
       <div>
         <label className="mb-1 block text-xs text-royal-400">{t.filters.minPrice}</label>
-        <input type="number" className="input-luxury" value={filters.minPrice ?? ''} onChange={(e) => set('minPrice', e.target.value)} />
+        <input
+          type="text"
+          inputMode="decimal"
+          className="input-luxury dir-ltr"
+          value={filters.minPrice ?? ''}
+          onChange={(e) => set('minPrice', fromLocalizedDigits(e.target.value).replace(/[^\d.]/g, ''))}
+        />
+        {Number(filters.minPrice) > 0 && (
+          <p className="mt-1 text-xs font-semibold text-gold-400">
+            {formatKurdishUsd(Number(filters.minPrice))}
+          </p>
+        )}
       </div>
       <div>
         <label className="mb-1 block text-xs text-royal-400">{t.filters.maxPrice}</label>
-        <input type="number" className="input-luxury" value={filters.maxPrice ?? ''} onChange={(e) => set('maxPrice', e.target.value)} />
+        <input
+          type="text"
+          inputMode="decimal"
+          className="input-luxury dir-ltr"
+          value={filters.maxPrice ?? ''}
+          onChange={(e) => set('maxPrice', fromLocalizedDigits(e.target.value).replace(/[^\d.]/g, ''))}
+        />
+        {Number(filters.maxPrice) > 0 && (
+          <p className="mt-1 text-xs font-semibold text-gold-400">
+            {formatKurdishUsd(Number(filters.maxPrice))}
+          </p>
+        )}
       </div>
       <div>
         <label className="mb-1 block text-xs text-royal-400">{t.filters.floor}</label>

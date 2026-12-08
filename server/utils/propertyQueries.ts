@@ -115,6 +115,18 @@ export function parseMulti(value: unknown) {
 }
 
 /** Drizzle SQL WHERE conditions builder */
+function parseNumericQuery(val: unknown): number | null {
+  if (val === null || val === undefined || val === '') return null;
+  const normalized = String(val)
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - '٠'.charCodeAt(0)))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - '۰'.charCodeAt(0)))
+    .replace(/[,\u066C\s]/g, '')
+    .trim();
+  if (!normalized) return null;
+  const n = Number(normalized);
+  return Number.isFinite(n) ? n : null;
+}
+
 export function buildDrizzlePropertyConditions(
   query: Record<string, unknown>,
   isAdmin: boolean
@@ -261,17 +273,21 @@ export function buildDrizzlePropertyConditions(
     }
   }
 
-  if (minArea) {
-    conditions.push(gte(properties.areaSqm, Number(minArea)));
+  const parsedMinArea = parseNumericQuery(minArea);
+  if (parsedMinArea !== null) {
+    conditions.push(gte(properties.areaSqm, parsedMinArea));
   }
-  if (maxArea) {
-    conditions.push(lte(properties.areaSqm, Number(maxArea)));
+  const parsedMaxArea = parseNumericQuery(maxArea);
+  if (parsedMaxArea !== null) {
+    conditions.push(lte(properties.areaSqm, parsedMaxArea));
   }
-  if (minPrice) {
-    conditions.push(gte(properties.price, Number(minPrice)));
+  const parsedMinPrice = parseNumericQuery(minPrice);
+  if (parsedMinPrice !== null) {
+    conditions.push(gte(properties.price, parsedMinPrice));
   }
-  if (maxPrice) {
-    conditions.push(lte(properties.price, Number(maxPrice)));
+  const parsedMaxPrice = parseNumericQuery(maxPrice);
+  if (parsedMaxPrice !== null) {
+    conditions.push(lte(properties.price, parsedMaxPrice));
   }
 
   return conditions.filter((c): c is SQL => c !== undefined);

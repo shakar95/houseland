@@ -1422,6 +1422,11 @@ export function CrmPage() {
                     value={form.budget || ''}
                     onChange={(e) => setForm({ ...form, budget: Number(e.target.value) })}
                   />
+                  {Number(form.budget) > 0 && (
+                    <p className="mt-1 text-[11px] font-semibold text-gold-400">
+                      {formatPrice(Number(form.budget), 'USD', 'ku')}
+                    </p>
+                  )}
                 </div>
 
                 <div>

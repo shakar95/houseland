@@ -1,23 +1,38 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Check, RotateCcw, X } from 'lucide-react';
 
 type FilterPopupProps = {
   open: boolean;
-  /** Called when the popup should close WITHOUT committing (Escape key). */
+  /** Called when the popup should close WITHOUT committing (X button or Escape key). */
   onClose: () => void;
-  /** Called when the backdrop is clicked — commit + close. Falls back to onClose if omitted. */
+  /** Called when the backdrop is clicked or Apply (✓) is pressed — commit + close. */
   onCommit?: () => void;
+  /** Optional reset/clear action for this specific filter. */
+  onClear?: () => void;
+  /** Show the bottom ✓ / ✕ / Reset action bar (defaults to true for default popups, false for large). */
+  showActions?: boolean;
   title: string;
   children: ReactNode;
   size?: 'default' | 'large';
 };
 
-export function FilterPopup({ open, onClose, onCommit, title, children, size = 'default' }: FilterPopupProps) {
+export function FilterPopup({
+  open,
+  onClose,
+  onCommit,
+  onClear,
+  showActions,
+  title,
+  children,
+  size = 'default',
+}: FilterPopupProps) {
   const [visible, setVisible] = useState(false);
   const [active, setActive] = useState(false);
 
   const close = useCallback(() => onClose(), [onClose]);
   const commit = useCallback(() => (onCommit ?? onClose)(), [onCommit, onClose]);
+  const shouldShowFooter = showActions ?? (size !== 'large' && Boolean(onCommit));
 
   useEffect(() => {
     if (open) {
@@ -60,8 +75,57 @@ export function FilterPopup({ open, onClose, onCommit, title, children, size = '
         className={`filter-popup-card ${size === 'large' ? 'filter-popup-card--large' : ''} ${active ? 'filter-popup-card--open' : ''}`}
         onTransitionEnd={onTransitionEnd}
       >
-        <h3 className="filter-popup-title">{title}</h3>
+        <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-royal-800/70">
+          <h3 className="filter-popup-title !mb-0 !pb-0 !border-0">{title}</h3>
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Close"
+            className="flex h-7 w-7 items-center justify-center rounded-lg border border-royal-700/80 bg-royal-900/80 text-royal-300 hover:border-royal-500 hover:text-white transition"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
         {children}
+
+        {shouldShowFooter && (
+          <div className="mt-4 flex items-center justify-between gap-2 border-t border-royal-800/70 pt-3">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={close}
+                aria-label="دەرچوون"
+                title="دەرچوون"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-royal-700 bg-royal-900/80 text-royal-300 hover:border-red-500/40 hover:text-red-300 active:scale-95 transition"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              {onClear && (
+                <button
+                  type="button"
+                  onClick={onClear}
+                  aria-label="سفرکردنەوە"
+                  title="سفرکردنەوە"
+                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-royal-700 bg-royal-900/80 px-2.5 text-xs font-semibold text-royal-200 hover:border-gold-500/40 hover:text-gold-300 active:scale-95 transition"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>سفرکردنەوە</span>
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={commit}
+              aria-label="جێبەجێکردن"
+              title="جێبەجێکردن"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-gold-500 px-4 text-xs font-bold text-royal-950 shadow-md hover:bg-gold-400 active:scale-95 transition"
+            >
+              <Check className="h-4 w-4 stroke-[2.5]" />
+              <span>جێبەجێکردن</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>,
     document.body,

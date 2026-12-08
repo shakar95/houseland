@@ -10,7 +10,22 @@ import {
 } from '@/lib/filterUtils';
 import { useLanguage } from '@/context/LanguageContext';
 import { useNeighborhoods, getNeighborhoodLabelByName } from '@/hooks/useNeighborhoods';
+import { formatKurdishUsd, fromLocalizedDigits } from '@/lib/format';
 import type { PropertyFilters } from '@/types';
+
+function cleanNumericText(raw: string): string {
+  return fromLocalizedDigits(raw).replace(/[^\d.]/g, '');
+}
+
+function KurdishPriceHint({ value }: { value?: string }) {
+  const n = Number(cleanNumericText(value || ''));
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return (
+    <p className="mt-1 text-xs font-semibold text-gold-400">
+      {formatKurdishUsd(n)}
+    </p>
+  );
+}
 
 interface Props {
   filters: PropertyFilters;
@@ -415,11 +430,16 @@ export function PropertyFilterBar({ filters, onChange, resultCount }: Props) {
         />
       </div>
 
-      {/* Type popup — commit on outside-click, no apply button */}
+      {/* Type popup */}
       <FilterPopup
         open={popup === 'type'}
         onClose={() => setPopup(null)}
         onCommit={commitTypes}
+        onClear={() => {
+          setPopupTypes([]);
+          setListFilter('propertyType', []);
+          setPopup(null);
+        }}
         title={t.filters.type}
       >
         <div className="filter-popup-list">
@@ -436,66 +456,102 @@ export function PropertyFilterBar({ filters, onChange, resultCount }: Props) {
         </div>
       </FilterPopup>
 
-      {/* Neighborhood popup — commit on outside-click */}
+      {/* Neighborhood popup */}
       <FilterPopup
         open={popup === 'neighborhood'}
         onClose={() => setPopup(null)}
         onCommit={commitNeighborhoods}
+        onClear={() => {
+          setPopupNeighborhoods([]);
+          setListFilter('neighborhood', []);
+          setPopup(null);
+        }}
         title={t.filters.neighborhood}
       >
         <NeighborhoodFilterSelect value={popupNeighborhoods} onChange={setPopupNeighborhoods} inline={true} />
       </FilterPopup>
 
-      {/* Price popup — commit on outside-click */}
+      {/* Price popup */}
       <FilterPopup
         open={popup === 'price'}
         onClose={() => setPopup(null)}
         onCommit={commitPrice}
+        onClear={() => {
+          setDraftMinPrice('');
+          setDraftMaxPrice('');
+          onChange({ ...filters, minPrice: '', maxPrice: '' });
+          setPopup(null);
+        }}
         title={t.filters.priceShort}
       >
         <div className="filter-popup-form">
           <label className="filter-label">{t.filters.minPrice}</label>
           <input
-            type="number"
-            className="input-app"
+            type="text"
+            inputMode="decimal"
+            className="input-app dir-ltr"
             placeholder="0"
             value={draftMinPrice}
-            onChange={(e) => setDraftMinPrice(e.target.value)}
+            onChange={(e) => setDraftMinPrice(cleanNumericText(e.target.value))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitPrice();
+            }}
           />
+          <KurdishPriceHint value={draftMinPrice} />
+
           <label className="filter-label mt-3">{t.filters.maxPrice}</label>
           <input
-            type="number"
-            className="input-app"
+            type="text"
+            inputMode="decimal"
+            className="input-app dir-ltr"
             placeholder="∞"
             value={draftMaxPrice}
-            onChange={(e) => setDraftMaxPrice(e.target.value)}
+            onChange={(e) => setDraftMaxPrice(cleanNumericText(e.target.value))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitPrice();
+            }}
           />
+          <KurdishPriceHint value={draftMaxPrice} />
         </div>
       </FilterPopup>
 
-      {/* Area popup — commit on outside-click */}
+      {/* Area popup */}
       <FilterPopup
         open={popup === 'area'}
         onClose={() => setPopup(null)}
         onCommit={commitArea}
+        onClear={() => {
+          setDraftMinArea('');
+          setDraftMaxArea('');
+          onChange({ ...filters, minArea: '', maxArea: '' });
+          setPopup(null);
+        }}
         title={t.filters.areaShort}
       >
         <div className="filter-popup-form">
           <label className="filter-label">{t.filters.minArea}</label>
           <input
-            type="number"
-            className="input-app"
+            type="text"
+            inputMode="decimal"
+            className="input-app dir-ltr"
             placeholder="0"
             value={draftMinArea}
-            onChange={(e) => setDraftMinArea(e.target.value)}
+            onChange={(e) => setDraftMinArea(cleanNumericText(e.target.value))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitArea();
+            }}
           />
           <label className="filter-label mt-3">{t.filters.maxArea}</label>
           <input
-            type="number"
-            className="input-app"
+            type="text"
+            inputMode="decimal"
+            className="input-app dir-ltr"
             placeholder="∞"
             value={draftMaxArea}
-            onChange={(e) => setDraftMaxArea(e.target.value)}
+            onChange={(e) => setDraftMaxArea(cleanNumericText(e.target.value))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitArea();
+            }}
           />
         </div>
       </FilterPopup>
@@ -565,22 +621,30 @@ export function PropertyFilterBar({ filters, onChange, resultCount }: Props) {
               <div>
                 <label className="filter-label">{t.filters.minPrice}</label>
                 <input
-                  type="number"
-                  className="input-app"
+                  type="text"
+                  inputMode="decimal"
+                  className="input-app dir-ltr"
                   placeholder="0"
                   value={draft.minPrice}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, minPrice: e.target.value }))}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, minPrice: cleanNumericText(e.target.value) }))
+                  }
                 />
+                <KurdishPriceHint value={draft.minPrice} />
               </div>
               <div>
                 <label className="filter-label">{t.filters.maxPrice}</label>
                 <input
-                  type="number"
-                  className="input-app"
+                  type="text"
+                  inputMode="decimal"
+                  className="input-app dir-ltr"
                   placeholder="∞"
                   value={draft.maxPrice}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, maxPrice: e.target.value }))}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, maxPrice: cleanNumericText(e.target.value) }))
+                  }
                 />
+                <KurdishPriceHint value={draft.maxPrice} />
               </div>
             </div>
           </section>
