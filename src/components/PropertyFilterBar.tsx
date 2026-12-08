@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, Link2, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { FilterPopup } from '@/components/FilterPopup';
 import { NeighborhoodFilterSelect } from '@/components/NeighborhoodFilterSelect';
 import {
@@ -21,7 +21,6 @@ interface Props {
 type PopupKey = 'type' | 'neighborhood' | 'price' | 'area';
 
 const types = ['HOUSE', 'APARTMENT', 'VILLA', 'LAND', 'COMMERCIAL', 'SHOP', 'FARM'] as const;
-const quickTransactionFilters = ['FOR_SALE', 'FOR_RENT'] as const;
 const transactionFilters = ['FOR_SALE', 'FOR_RENT', 'FOR_EXCHANGE'] as const;
 const facingDirections = ['NORTH', 'SOUTH', 'EAST', 'WEST'] as const;
 const floorPresets = ['1', '2', '3', '4', '5', '6+'] as const;
@@ -133,6 +132,38 @@ export function PropertyFilterBar({ filters, onChange, resultCount }: Props) {
   const [draftMaxPrice, setDraftMaxPrice] = useState('');
   const [draftMinArea, setDraftMinArea] = useState('');
   const [draftMaxArea, setDraftMaxArea] = useState('');
+  const [filterCopied, setFilterCopied] = useState(false);
+
+  const copyFilterLink = async () => {
+    const q = new URLSearchParams();
+    Object.entries(filters).forEach(([k, v]) => {
+      if (v && v !== 'all') q.set(k, v);
+    });
+    const isPublicOrigin =
+      window.location.origin.startsWith('https://') ||
+      (window.location.origin.startsWith('http://') && !window.location.hostname.includes('localhost'));
+    const base = isPublicOrigin ? window.location.origin : 'https://houseland.app';
+    const qs = q.toString();
+    const url = qs ? `${base}/?${qs}` : `${base}/`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setFilterCopied(true);
+      setTimeout(() => setFilterCopied(false), 2200);
+    } catch {
+      /* ignore */
+    }
+  };
 
   const selectedTypes = parseFilterList(filters.propertyType);
   const selectedNeighborhoods = parseFilterList(filters.neighborhood);
@@ -189,10 +220,6 @@ export function PropertyFilterBar({ filters, onChange, resultCount }: Props) {
 
   const setScalar = (key: keyof PropertyFilters, value: string) =>
     onChange({ ...filters, [key]: value });
-
-  const toggleTransaction = (value: (typeof quickTransactionFilters)[number]) => {
-    setListFilter('transactionType', toggleFilterList(selectedTransactions, value));
-  };
 
   const openModal = () => {
     setDraft(toDraft(filters));
@@ -337,16 +364,6 @@ export function PropertyFilterBar({ filters, onChange, resultCount }: Props) {
             </button>
           )}
         </div>
-        {quickTransactionFilters.map((tx) => (
-          <button
-            key={tx}
-            type="button"
-            onClick={() => toggleTransaction(tx)}
-            className={`filter-transaction-btn ${selectedTransactions.includes(tx) ? 'filter-transaction-btn-active' : ''}`}
-          >
-            {enumLabel(tx)}
-          </button>
-        ))}
 
         {/* Reset all filters icon button */}
         {hasAnyFilter && (
@@ -709,13 +726,38 @@ export function PropertyFilterBar({ filters, onChange, resultCount }: Props) {
       </FilterPopup>
 
       {resultCount !== undefined && (
-        <div className="filter-count flex items-center justify-between">
+        <div className="filter-count flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-gold-400 shadow-sm shadow-gold-400/50" />
             <span>
               <strong className="font-semibold text-white">{formatNum(resultCount)}</strong> {t.app.results}
             </span>
           </span>
+
+          {hasAnyFilter && (
+            <button
+              type="button"
+              onClick={copyFilterLink}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition active:scale-95 ${
+                filterCopied
+                  ? 'border-emerald-500/45 bg-emerald-500/20 text-emerald-300'
+                  : 'border-royal-700/80 bg-royal-900/80 text-royal-200 hover:border-gold-500/40 hover:text-gold-300'
+              }`}
+              title="کۆپیکردنی لینکی فلتەر"
+            >
+              {filterCopied ? (
+                <>
+                  <Check className="h-3 w-3" />
+                  <span>کۆپی کرا</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="h-3 w-3 text-gold-400" />
+                  <span>کۆپی فلتەر</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       )}
     </div>

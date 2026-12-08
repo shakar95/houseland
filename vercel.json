@@ -6,6 +6,17 @@
   "installCommand": "npm install --include=dev",
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://api.houseland.app/api/:path*" },
+    {
+      "source": "/property/:code",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|TelegramBot|Twitterbot|Viber|Applebot|LinkedInBot|Discordbot|Slackbot|preview).*"
+        }
+      ],
+      "destination": "https://api.houseland.app/api/og/property/:code"
+    },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ]
 }

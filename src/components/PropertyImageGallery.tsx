@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Play } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Play, X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { VideoEmbed } from '@/components/VideoEmbed';
 import { PropertyImageLightbox } from '@/components/PropertyImageLightbox';
@@ -108,15 +109,17 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
     if (videoUrl) void prefetchPropertyVideo(videoUrl);
   }, [videoUrl]);
 
-  // Immediately focus on the video slide and ensure it's loaded and autoplayed
+  // Immediately focus on the video slide, auto-open fullscreen, and ensure it's loaded and autoplayed
   useEffect(() => {
-    const targetIdx = videoSlideIndex >= 0 ? videoSlideIndex : 0;
+    const hasVideoSlide = videoSlideIndex >= 0;
+    const targetIdx = hasVideoSlide ? videoSlideIndex : 0;
     setIndex(targetIdx);
     setLoadedSlides((prev) => new Set(prev).add(targetIdx));
-    if (isVideoOnly) {
+    setIsVideoFullscreen(hasVideoSlide);
+    if (hasVideoSlide) {
       setVideoKey((k) => k + 1);
     }
-  }, [videoUrl, images, isVideoOnly, videoSlideIndex]);
+  }, [videoUrl, videoSlideIndex]);
 
   useEffect(() => {
     if (!isVideoFullscreen) return;
@@ -337,14 +340,10 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
                 <div key={slide.key} className="property-gallery-slide property-gallery-slide--reel">
                   <div
                     ref={videoContainerRef}
-                    className={
-                      isVideoFullscreen
-                        ? 'fixed inset-0 z-[250] bg-black flex items-center justify-center p-0'
-                        : 'property-gallery-reel-frame relative'
-                    }
+                    className="property-gallery-reel-frame relative"
                   >
                     <div className="w-full h-full pointer-events-auto">
-                      {loadedSlides.has(i) ? (
+                      {loadedSlides.has(i) && !isVideoFullscreen ? (
                         <VideoEmbed
                           key={`video-${slide.key}-${videoKey}`}
                           url={slide.url}
@@ -362,26 +361,14 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
                         toggleVideoFullscreen();
                       }}
                       className="absolute top-3 start-3 z-30 pointer-events-auto inline-flex items-center justify-center h-8 w-8 rounded-full bg-royal-950/90 text-white border border-white/25 shadow-lg backdrop-blur-md hover:bg-royal-900 active:scale-95 transition-all"
-                      style={
-                        isVideoFullscreen
-                          ? {
-                              top: 'max(0.75rem, env(safe-area-inset-top))',
-                              insetInlineStart: 'max(0.75rem, env(safe-area-inset-left))',
-                            }
-                          : undefined
-                      }
-                      aria-label={isVideoFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                      title={isVideoFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                      aria-label="Fullscreen"
+                      title="Fullscreen"
                     >
-                      {isVideoFullscreen ? (
-                        <Minimize2 className="h-4 w-4 text-gold-400" />
-                      ) : (
-                        <Maximize2 className="h-4 w-4 text-gold-400" />
-                      )}
+                      <Maximize2 className="h-4 w-4 text-gold-400" />
                     </button>
 
-                    {/* Fluid swipe gesture zones across outer perimeter of video (disabled in fullscreen) */}
-                    {!isVideoFullscreen && multi && (
+                    {/* Fluid swipe gesture zones across outer perimeter of video */}
+                    {multi && (
                       <>
                         <div
                           className="absolute top-0 inset-x-0 h-28 z-20"
@@ -507,6 +494,39 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
           </>
         )}
       </div>
+
+      {isVideoFullscreen && videoSlideIndex >= 0 && slides[videoSlideIndex]?.type === 'video' &&
+        createPortal(
+          <div className="fixed inset-0 z-[250] bg-black flex items-center justify-center">
+            <div className="relative w-full h-full max-w-4xl mx-auto flex items-center justify-center">
+              <VideoEmbed
+                key={`video-fs-${slides[videoSlideIndex].key}-${videoKey}`}
+                url={slides[videoSlideIndex].url}
+                aspect="reel"
+                autoPlay
+                className="w-full h-full bg-black"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setIsVideoFullscreen(false);
+                void document.exitFullscreen?.().catch(() => {});
+              }}
+              className="fixed z-[260] inline-flex items-center gap-1.5 rounded-full bg-royal-950/90 px-3.5 py-2 text-xs font-bold text-white border border-white/25 shadow-xl backdrop-blur-md hover:bg-royal-900 active:scale-95 transition-all"
+              style={{
+                top: 'max(1rem, env(safe-area-inset-top))',
+                insetInlineStart: 'max(1rem, env(safe-area-inset-left))',
+              }}
+              aria-label="Exit Fullscreen"
+            >
+              <Minimize2 className="h-4 w-4 text-gold-400" />
+              <span>داخستن</span>
+              <X className="h-3.5 w-3.5 text-royal-300" />
+            </button>
+          </div>,
+          document.body,
+        )}
 
       {lightboxOpen && slides.length > 0 && (
         <PropertyImageLightbox

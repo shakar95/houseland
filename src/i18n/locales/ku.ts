@@ -112,7 +112,7 @@ const ku: TranslationDict = {
     rights: 'هەموو مافەکان پارێزراون.',
   },
   property: {
-    call: 'پەیوەندی ئەجەنس',
+    call: 'پەیوەندی',
     whatsapp: 'واتسئاپ',
     loading: 'چاوەڕوان بە...',
     area: 'شوێن لەسەر نەخشە',

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Phone,
@@ -22,6 +22,8 @@ import {
   Check,
   Trash2,
   Clock,
+  Share2,
+  Link2,
 } from 'lucide-react';
 import { api, clearApiCache } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -51,9 +53,16 @@ export function PropertyDetailPage() {
   const [savingOwner, setSavingOwner] = useState(false);
   const [bumping, setBumping] = useState(false);
   const [bumpedOk, setBumpedOk] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [canExpand, setCanExpand] = useState(false);
   const descRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    const appMain = document.querySelector('.app-main');
+    if (appMain) appMain.scrollTop = 0;
+  }, [code]);
 
   useEffect(() => {
     setIsExpanded(false);
@@ -62,7 +71,7 @@ export function PropertyDetailPage() {
   useEffect(() => {
     if (!code) return;
     api
-      .get<Property>(`/api/properties/${code}`, { auth: Boolean(profile), cacheMs: profile ? 0 : 30_000 })
+      .get<Property>(`/api/properties/${code}`, { auth: Boolean(profile), cacheMs: 20_000 })
       .then(setProperty)
       .catch(() => {});
 
@@ -78,6 +87,53 @@ export function PropertyDetailPage() {
 
   const title = property ? `${enumLabel(property.propertyType)} — ${getNeighborhoodLabelByName(property.neighborhood, neighborhoods, lang)}` : '';
   const description = property ? propertyDescription(property.code, property.description ?? '') : '';
+
+  const getShareUrl = () => {
+    if (!property) return window.location.href;
+    const isPublicOrigin =
+      window.location.origin.startsWith('https://') ||
+      (window.location.origin.startsWith('http://') && !window.location.hostname.includes('localhost'));
+    const base = isPublicOrigin ? window.location.origin : 'https://houseland.app';
+    return `${base}/property/${property.code}`;
+  };
+
+  const copyShareLink = async () => {
+    const url = getShareUrl();
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2200);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const handleShare = async () => {
+    if (!property) return;
+    const url = getShareUrl();
+    const shareTitle = `${title} (#${property.code})`;
+    const shareText = `${title} — ${formatPrice(property.price, property.currency, lang)}`;
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: shareTitle, text: shareText, url });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+      }
+    }
+    await copyShareLink();
+  };
 
   useEffect(() => {
     const el = descRef.current;
@@ -115,14 +171,50 @@ export function PropertyDetailPage() {
         </section>
 
         <section className="property-detail-info">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-xs font-bold text-gold-300 shadow-sm">
-              <span className="h-1.5 w-1.5 rounded-full bg-gold-400 animate-pulse" />
-              #{property.code}
-            </span>
-            <span className="inline-flex items-center rounded-xl border border-royal-800 bg-royal-900/80 px-2.5 py-1 text-xs font-semibold text-royal-300">
-              {enumLabel(property.transactionType)}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-xs font-bold text-gold-300 shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-gold-400 animate-pulse" />
+                #{property.code}
+              </span>
+              <span className="inline-flex items-center rounded-xl border border-royal-800 bg-royal-900/80 px-2.5 py-1 text-xs font-semibold text-royal-300">
+                {enumLabel(property.transactionType)}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleShare}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-gold-500/35 bg-gold-500/15 px-2.5 py-1.5 text-xs font-bold text-gold-300 hover:bg-gold-500/25 active:scale-95 transition"
+                title="شەیرکردن"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                <span>شەیر</span>
+              </button>
+              <button
+                type="button"
+                onClick={copyShareLink}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold active:scale-95 transition ${
+                  linkCopied
+                    ? 'border-emerald-500/45 bg-emerald-500/20 text-emerald-300'
+                    : 'border-royal-700 bg-royal-900/80 text-royal-200 hover:border-gold-500/40 hover:text-gold-300'
+                }`}
+                title="کۆپی لینک"
+              >
+                {linkCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    <span>کۆپی کرا</span>
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="h-3.5 w-3.5" />
+                    <span>کۆپی لینک</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           <h1 className="property-detail-title mt-2.5">{title}</h1>
@@ -225,13 +317,12 @@ export function PropertyDetailPage() {
               <MessageCircle className="h-4 w-4" /> {t.property.whatsapp}
             </button>
           </div>
-          <p className="mt-2 text-xs text-royal-500">{t.property.privacyNote}</p>
 
           {/* Team Contact Modal */}
           <TeamContactModal
             isOpen={showTeamModal}
             onClose={() => setShowTeamModal(false)}
-            title={`${property.code}: ${title}`}
+            title={`${title} (#${property.code})\n${getShareUrl()}`}
           />
 
           <div className="relative mt-6 rounded-2xl border border-royal-800/80 bg-royal-900/35 p-4 sm:p-5 shadow-sm backdrop-blur-sm">
@@ -342,7 +433,7 @@ export function PropertyDetailPage() {
             onClose={() => setShowDeleteContactModal(false)}
             headerTitle="سڕینەوەی موڵک — تیمی فرۆشتن"
             notice="بۆ سڕینەوەی موڵکەکەت پێویستە پەیوەندی بە ژمارە تەلەفۆنەکانی تیمی فرۆشتنەوە بکەیت."
-            title={`داواکاری سڕینەوەی موڵکی #${property.code}`}
+            title={`داواکاری سڕینەوەی موڵکی #${property.code}\n${getShareUrl()}`}
           />
         </section>
       )}

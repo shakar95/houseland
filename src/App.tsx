@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { initNativeApp } from '@/lib/nativeBridge';
 import { AuthProvider } from '@/context/AuthContext';
 import { LanguageProvider } from '@/context/LanguageContext';
@@ -20,6 +20,17 @@ import { CrmPage } from '@/pages/dashboard/CrmPage';
 import { StaffPage } from '@/pages/dashboard/StaffPage';
 import { SettingsPage } from '@/pages/dashboard/SettingsPage';
 
+function ScrollToTopOnNavigate() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (pathname === '/' || pathname === '/listings') return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    const appMain = document.querySelector('.app-main');
+    if (appMain) appMain.scrollTop = 0;
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   useEffect(() => {
     initNativeApp();
@@ -29,6 +40,7 @@ export default function App() {
     <LanguageProvider>
       <AuthProvider>
         <BrowserRouter>
+          <ScrollToTopOnNavigate />
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<ListingsPage />} />

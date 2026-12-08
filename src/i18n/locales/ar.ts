@@ -112,7 +112,7 @@ const ar: TranslationDict = {
     rights: 'جميع الحقوق محفوظة.',
   },
   property: {
-    call: 'اتصل بالوكالة',
+    call: 'اتصال',
     whatsapp: 'واتساب',
     loading: 'جاري التحميل...',
     area: 'المنطقة التقريبية',

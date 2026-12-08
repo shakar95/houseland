@@ -49,8 +49,8 @@ export function formatNumber(
   const formatted = new Intl.NumberFormat('en-US', options).format(value);
   if (!usesEasternDigits(lang)) return formatted;
 
-  // Prefer Arabic thousands separator for RTL languages
-  return toLocalizedDigits(formatted.replace(/,/g, '٬'), lang);
+  // Keep standard bottom comma (,) as thousands separator
+  return toLocalizedDigits(formatted, lang);
 }
 
 /**

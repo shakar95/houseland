@@ -46,23 +46,30 @@ export function PropertyGridCard({ property }: { property: Property }) {
     return () => io.disconnect();
   }, [hasVideo, property.videoLink, img]);
 
+  const prefetchDetail = () => {
+    if (hasVideo) void prefetchPropertyVideo(property.videoLink);
+    void api
+      .get(`/api/properties/${property.code}`, {
+        auth: Boolean(profile),
+        cacheMs: 20_000,
+      })
+      .catch(() => {});
+  };
+
   return (
     <Link
       ref={rootRef}
       to={`/property/${property.code}`}
       className="property-grid-tile group"
       aria-label={title}
-      onMouseEnter={() => {
-        if (hasVideo) void prefetchPropertyVideo(property.videoLink);
-      }}
-      onTouchStart={() => {
-        if (hasVideo) void prefetchPropertyVideo(property.videoLink);
-      }}
+      onMouseEnter={prefetchDetail}
+      onTouchStart={prefetchDetail}
     >
       <img
         src={imgError ? FALLBACK_PROPERTY_IMAGE : img}
         alt=""
-        loading="lazy"
+        loading="eager"
+        decoding="async"
         referrerPolicy="no-referrer"
         onLoad={() => setImgLoaded(true)}
         onError={() => {

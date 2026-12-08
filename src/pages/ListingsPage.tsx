@@ -1,9 +1,35 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { PropertyGridCard } from '@/components/PropertyGridCard';
 import { PropertyFilterBar } from '@/components/PropertyFilterBar';
 import { useLanguage } from '@/context/LanguageContext';
 import type { Property, PropertyFilters } from '@/types';
+
+const FILTER_KEYS: (keyof PropertyFilters)[] = [
+  'code',
+  'minArea',
+  'maxArea',
+  'minPrice',
+  'maxPrice',
+  'neighborhood',
+  'floor',
+  'facing',
+  'streetWidth',
+  'minStreetWidth',
+  'maxStreetWidth',
+  'propertyType',
+  'transactionType',
+];
+
+function filtersFromSearchParams(params: URLSearchParams): PropertyFilters {
+  const f: PropertyFilters = {};
+  for (const key of FILTER_KEYS) {
+    const val = params.get(key);
+    if (val && val !== 'all') f[key] = val;
+  }
+  return f;
+}
 
 function buildQuery(f: PropertyFilters, page: number, limit: number) {
   const q = new URLSearchParams();
@@ -17,7 +43,23 @@ function buildQuery(f: PropertyFilters, page: number, limit: number) {
 
 export function ListingsPage() {
   const { t } = useLanguage();
-  const [filters, setFilters] = useState<PropertyFilters>({});
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [filters, setFiltersState] = useState<PropertyFilters>(() =>
+    filtersFromSearchParams(searchParams),
+  );
+
+  const setFilters = useCallback(
+    (next: PropertyFilters) => {
+      setFiltersState(next);
+      const q = new URLSearchParams();
+      for (const key of FILTER_KEYS) {
+        const v = next[key];
+        if (v && v !== 'all') q.set(key, v);
+      }
+      setSearchParams(q, { replace: true });
+    },
+    [setSearchParams],
+  );
   const [properties, setProperties] = useState<Property[]>([]);
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);

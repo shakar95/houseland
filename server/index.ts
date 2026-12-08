@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import fs from 'node:fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { prisma } from './prisma.js';
@@ -364,12 +365,6 @@ app.get('/api/properties', wrap(async (req, res) => {
     return;
   }
 
-  // Get total count for pagination (public path)
-  let countQuery = db.select({ count: sql<number>`count(*)::int` }).from(properties);
-  if (whereCond) countQuery = countQuery.where(whereCond) as any;
-  const [{ count: totalCount }] = await countQuery;
-  const totalPages = Math.ceil(totalCount / take);
-
   const cacheKey = listingCacheKey({ ...req.query, page, limit: take } as Record<string, unknown>);
   const cached = getListingCache(cacheKey);
   if (cached) {
@@ -378,11 +373,15 @@ app.get('/api/properties', wrap(async (req, res) => {
     return;
   }
 
+  let countQuery = db.select({ count: sql<number>`count(*)::int` }).from(properties);
+  if (whereCond) countQuery = countQuery.where(whereCond) as any;
+
   let query = db.select(PUBLIC_LIST_COLUMNS).from(properties);
   if (whereCond) query = query.where(whereCond) as any;
   query = query.orderBy(orderClause).limit(take).offset(offset) as any;
 
-  const results = await query;
+  const [[{ count: totalCount }], results] = await Promise.all([countQuery, query]);
+  const totalPages = Math.ceil(totalCount / take);
 
   const payload = {
     data: results.map((p) => maskPropertyForPublic(toPublicListingCard(p))),
@@ -1546,12 +1545,172 @@ if (process.env.NODE_ENV !== 'production') {
   }));
 }
 
+function escapeHtmlAttr(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+const PROPERTY_TYPE_KU: Record<string, string> = {
+  HOUSE: 'خانوو',
+  APARTMENT: 'شوقە',
+  VILLA: 'ڤێلا',
+  LAND: 'زەوی',
+  COMMERCIAL: 'بازرگانی',
+  SHOP: 'دوکان',
+  FARM: 'کێڵگە',
+};
+
+const TRANSACTION_TYPE_KU: Record<string, string> = {
+  FOR_SALE: 'فرۆشتن',
+  FOR_RENT: 'کرێ',
+  FOR_EXCHANGE: 'گۆڕینەوە',
+};
+
+async function buildPropertyOgMeta(codeOrId: string): Promise<{
+  title: string;
+  description: string;
+  image: string;
+  url: string;
+} | null> {
+  const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(codeOrId);
+  const matchCond = isUuid
+    ? or(eq(properties.id, codeOrId), eq(properties.code, codeOrId))
+    : eq(properties.code, codeOrId);
+
+  const [p] = await db
+    .select({
+      code: properties.code,
+      title: properties.title,
+      description: properties.description,
+      propertyType: properties.propertyType,
+      transactionType: properties.transactionType,
+      neighborhood: properties.neighborhood,
+      areaSqm: properties.areaSqm,
+      price: properties.price,
+      currency: properties.currency,
+      images: properties.images,
+      thumbnailUrl: properties.thumbnailUrl,
+      videoLink: properties.videoLink,
+    })
+    .from(properties)
+    .where(and(matchCond, inArray(properties.status, PUBLIC_STATUSES)))
+    .limit(1);
+
+  if (!p) return null;
+
+  const typeLabel = PROPERTY_TYPE_KU[p.propertyType] || p.propertyType;
+  const txLabel = TRANSACTION_TYPE_KU[p.transactionType] || p.transactionType;
+  const ogTitle = `${typeLabel} (${txLabel}) — ${p.neighborhood} · #${p.code}`;
+  const priceText =
+    p.currency === 'IQD'
+      ? `${Number(p.price).toLocaleString('en-US')} IQD`
+      : `$${Number(p.price).toLocaleString('en-US')}`;
+  const snippet = (p.description || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+  const ogDesc = `${priceText} · ${p.areaSqm} m²${snippet ? ` — ${snippet}` : ''}`;
+
+  const rawImg = (Array.isArray(p.images) && p.images.find(Boolean)) || p.thumbnailUrl || '';
+  let ogImage = 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200';
+  if (rawImg && rawImg.startsWith('http') && !rawImg.includes('fbcdn.net') && !rawImg.includes('facebook.com')) {
+    ogImage = rawImg;
+  } else if (p.videoLink) {
+    ogImage = `https://api.houseland.app/api/video-thumbnail?url=${encodeURIComponent(p.videoLink)}`;
+  } else if (rawImg && rawImg.startsWith('/')) {
+    ogImage = `https://api.houseland.app${rawImg}`;
+  }
+
+  return {
+    title: ogTitle,
+    description: ogDesc,
+    image: ogImage,
+    url: `https://houseland.app/property/${encodeURIComponent(p.code)}`,
+  };
+}
+
+function renderOgMetaTags(meta: { title: string; description: string; image: string; url: string }): string {
+  const t = escapeHtmlAttr(meta.title);
+  const d = escapeHtmlAttr(meta.description);
+  const img = escapeHtmlAttr(meta.image);
+  const u = escapeHtmlAttr(meta.url);
+  return [
+    `<title>${t} | Houseland</title>`,
+    `<meta name="description" content="${d}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="Houseland Real Estate" />`,
+    `<meta property="og:title" content="${t}" />`,
+    `<meta property="og:description" content="${d}" />`,
+    `<meta property="og:image" content="${img}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:url" content="${u}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${t}" />`,
+    `<meta name="twitter:description" content="${d}" />`,
+    `<meta name="twitter:image" content="${img}" />`,
+  ].join('\n    ');
+}
+
+app.get('/api/og/property/:code', wrap(async (req, res) => {
+  const code = param(req.params.code);
+  const meta = await buildPropertyOgMeta(code);
+  const targetUrl = meta?.url || `https://houseland.app/property/${encodeURIComponent(code)}`;
+  const tags = meta
+    ? renderOgMetaTags(meta)
+    : `<title>Houseland Real Estate</title><meta property="og:title" content="Houseland Real Estate" />`;
+
+  res.set('Content-Type', 'text/html; charset=utf-8');
+  res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+  res.send(`<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    ${tags}
+    <meta http-equiv="refresh" content="0;url=${escapeHtmlAttr(targetUrl)}" />
+  </head>
+  <body>
+    <script>window.location.replace(${JSON.stringify(targetUrl)});</script>
+  </body>
+</html>`);
+}));
+
 if (process.env.NODE_ENV === 'production') {
   const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '../dist');
+  const indexHtmlPath = path.join(dist, 'index.html');
+  let cachedIndexHtml: string | null = null;
+  const getIndexHtml = () => {
+    if (!cachedIndexHtml) {
+      cachedIndexHtml = fs.readFileSync(indexHtmlPath, 'utf-8');
+    }
+    return cachedIndexHtml;
+  };
+
   app.use(express.static(dist));
+
+  app.get('/property/:code', wrap(async (req, res) => {
+    try {
+      const meta = await buildPropertyOgMeta(param(req.params.code));
+      if (meta) {
+        const html = getIndexHtml()
+          .replace(/<title>[\s\S]*?<\/title>/i, '')
+          .replace(/<meta[^>]+property="og:[^"]+"[^>]*>/gi, '')
+          .replace(/<meta[^>]+name="twitter:[^"]+"[^>]*>/gi, '')
+          .replace(/<meta[^>]+name="description"[^>]*>/gi, '')
+          .replace('</head>', `    ${renderOgMetaTags(meta)}\n  </head>`);
+        res.set('Content-Type', 'text/html; charset=utf-8');
+        res.send(html);
+        return;
+      }
+    } catch {
+      /* fallback to default index.html */
+    }
+    res.sendFile(indexHtmlPath);
+  }));
+
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();
-    res.sendFile(path.join(dist, 'index.html'));
+    res.sendFile(indexHtmlPath);
   });
 }
 

@@ -112,7 +112,7 @@ const en: TranslationDict = {
     rights: 'All rights reserved.',
   },
   property: {
-    call: 'Call Agency',
+    call: 'Call',
     whatsapp: 'WhatsApp',
     loading: 'Loading property...',
     area: 'Approximate area',
