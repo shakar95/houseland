@@ -5,7 +5,6 @@ import {
   Trash2,
   ExternalLink,
   PlusCircle,
-  Search,
   CheckCircle2,
   Clock,
   Check,
@@ -17,13 +16,14 @@ import {
   X,
 } from 'lucide-react';
 import { api, clearApiCache } from '@/lib/api';
-import type { Property } from '@/types';
+import type { Property, PropertyFilters } from '@/types';
 import { formatPrice } from '@/lib/format';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import { resolveThumbnailUrl } from '@/lib/media';
 import { useNeighborhoods, getNeighborhoodLabelByName } from '@/hooks/useNeighborhoods';
 import { PendingChangesPanel } from '@/components/PendingChangesPanel';
+import { PropertyFilterBar } from '@/components/PropertyFilterBar';
 
 const TABS = [
   { id: 'all', label: 'هەموو' },
@@ -41,9 +41,18 @@ const PAGE_SIZE = 50;
 type ListMeta = { totalCount: number; totalPages: number; currentPage: number };
 type ListPayload = { data: Property[]; meta: ListMeta };
 
-function listPath(tab: string, page: number) {
-  const status = tab === 'all' ? 'all' : tab;
-  return `/api/properties?status=${status}&page=${page}&limit=${PAGE_SIZE}`;
+function listPath(tab: string, page: number, filters: PropertyFilters, sortBy: string) {
+  const q = new URLSearchParams();
+  q.set('status', tab === 'all' ? 'all' : tab);
+  q.set('page', String(page));
+  q.set('limit', String(PAGE_SIZE));
+  if (sortBy && sortBy !== 'code_desc') {
+    q.set('sort', sortBy);
+  }
+  Object.entries(filters).forEach(([k, v]) => {
+    if (v && v !== 'all') q.set(k, v);
+  });
+  return `/api/properties?${q.toString()}`;
 }
 
 export function PropertiesPage() {
@@ -62,11 +71,19 @@ export function PropertiesPage() {
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [reviewingProp, setReviewingProp] = useState<Property | null>(null);
 
-  // Client-side quick search & filters
-  const [searchQuery, setSearchQuery] = useState('');
-  const [transactionFilter, setTransactionFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const [sortBy, setSortBy] = useState<'code_desc' | 'price_desc' | 'price_asc'>('code_desc');
+  // Server-backed advanced filters & sort (same PropertyFilterBar as home page)
+  const [filters, setFiltersState] = useState<PropertyFilters>({});
+  const [sortBy, setSortByState] = useState<'code_desc' | 'price_desc' | 'price_asc'>('code_desc');
+
+  const setFilters = useCallback((next: PropertyFilters) => {
+    setFiltersState(next);
+    setPage(1);
+  }, []);
+
+  const setSortBy = useCallback((next: 'code_desc' | 'price_desc' | 'price_asc') => {
+    setSortByState(next);
+    setPage(1);
+  }, []);
 
   // Stats summary counts
   const [statsSummary, setStatsSummary] = useState<{
@@ -128,8 +145,8 @@ export function PropertiesPage() {
   };
 
   useEffect(() => {
-    const key = `${tab}:${page}`;
-    const cached = cacheRef.current.get(key);
+    const path = listPath(tab, page, filters, sortBy);
+    const cached = cacheRef.current.get(path);
     const fresh = cached && Date.now() - cached.at < 60_000;
 
     if (fresh) {
@@ -146,10 +163,10 @@ export function PropertiesPage() {
     setLoading(true);
 
     api
-      .get<ListPayload>(listPath(tab, page), { signal: controller.signal })
+      .get<ListPayload>(path, { signal: controller.signal })
       .then((res) => {
         const payload = { data: res.data, meta: res.meta };
-        cacheRef.current.set(key, { payload, at: Date.now() });
+        cacheRef.current.set(path, { payload, at: Date.now() });
         applyPayload(payload);
       })
       .catch((err: unknown) => {
@@ -161,15 +178,16 @@ export function PropertiesPage() {
       });
 
     return () => controller.abort();
-  }, [tab, page, applyPayload]);
+  }, [tab, page, filters, sortBy, applyPayload]);
 
   const reload = useCallback(async () => {
     invalidateCache();
     setLoading(true);
     try {
-      const res = await api.get<ListPayload>(listPath(tab, page));
+      const path = listPath(tab, page, filters, sortBy);
+      const res = await api.get<ListPayload>(path);
       const payload = { data: res.data, meta: res.meta };
-      cacheRef.current.set(`${tab}:${page}`, { payload, at: Date.now() });
+      cacheRef.current.set(path, { payload, at: Date.now() });
       applyPayload(payload);
       fetchSummaryStats();
     } catch {
@@ -177,7 +195,7 @@ export function PropertiesPage() {
     } finally {
       setLoading(false);
     }
-  }, [tab, page, applyPayload, invalidateCache, fetchSummaryStats]);
+  }, [tab, page, filters, sortBy, applyPayload, invalidateCache, fetchSummaryStats]);
 
   // Fast Status Updater
   const handleUpdateStatus = async (p: Property, nextStatus: string) => {
@@ -261,39 +279,7 @@ export function PropertiesPage() {
     }
   };
 
-  // Filtered and sorted properties list
-  const filteredProperties = useMemo(() => {
-    let result = [...properties];
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim().replace(/^#/, '');
-      result = result.filter(
-        (p) =>
-          p.code.toLowerCase().includes(q) ||
-          p.title?.toLowerCase().includes(q) ||
-          p.neighborhood?.toLowerCase().includes(q)
-      );
-    }
-
-    if (transactionFilter !== 'all') {
-      result = result.filter((p) => p.transactionType === transactionFilter);
-    }
-
-    if (typeFilter !== 'all') {
-      result = result.filter((p) => p.propertyType === typeFilter);
-    }
-
-    result.sort((a, b) => {
-      if (sortBy === 'price_desc') return (b.price || 0) - (a.price || 0);
-      if (sortBy === 'price_asc') return (a.price || 0) - (b.price || 0);
-      // Numerical code descending
-      const numA = parseInt(a.code, 10) || 0;
-      const numB = parseInt(b.code, 10) || 0;
-      return numB - numA;
-    });
-
-    return result;
-  }, [properties, searchQuery, transactionFilter, typeFilter, sortBy]);
+  const filteredProperties = useMemo(() => properties, [properties]);
 
   return (
     <div className="space-y-6">
@@ -372,89 +358,45 @@ export function PropertiesPage() {
 
       {/* Filter Tabs & Search Controls Card */}
       <div className="rounded-3xl border border-royal-800/80 bg-royal-900/40 p-3.5 sm:p-4 shadow-xl backdrop-blur-md space-y-4 min-w-0 w-full">
-        {/* Status Tabs Bar */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none w-full max-w-full min-w-0">
-          {TABS.map((tTab) => {
-            const active = tab === tTab.id;
-            return (
-              <button
-                key={tTab.id}
-                type="button"
-                onClick={() => changeTab(tTab.id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all duration-150 active:scale-95 ${
-                  active
-                    ? 'border border-gold-400 bg-gradient-to-r from-gold-400 to-gold-500 text-royal-950 font-bold shadow-md shadow-gold-500/20'
-                    : 'border border-royal-800 bg-royal-950/60 text-royal-300 hover:text-white hover:border-royal-700'
-                }`}
-              >
-                <span>{tTab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Search, Transaction, Type & Sort Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
-          {/* Real-time search */}
-          <div className="relative">
-            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-royal-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="گەڕان بەپێی کۆد، ناونیشان یان گەڕەک..."
-              className="w-full rounded-xl border border-royal-700/80 bg-royal-950/80 py-2.5 ps-9 pe-3 text-xs text-white placeholder:text-royal-500 focus:border-gold-400 focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute end-2.5 top-1/2 -translate-y-1/2 text-xs text-royal-400 hover:text-white"
-              >
-                ×
-              </button>
-            )}
+        {/* Status Tabs + Sort Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none min-w-0">
+            {TABS.map((tTab) => {
+              const active = tab === tTab.id;
+              return (
+                <button
+                  key={tTab.id}
+                  type="button"
+                  onClick={() => changeTab(tTab.id)}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all duration-150 active:scale-95 ${
+                    active
+                      ? 'border border-gold-400 bg-gradient-to-r from-gold-400 to-gold-500 text-royal-950 font-bold shadow-md shadow-gold-500/20'
+                      : 'border border-royal-800 bg-royal-950/60 text-royal-300 hover:text-white hover:border-royal-700'
+                  }`}
+                >
+                  <span>{tTab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Transaction Filter */}
-          <select
-            value={transactionFilter}
-            onChange={(e) => setTransactionFilter(e.target.value)}
-            className="rounded-xl border border-royal-700/80 bg-royal-950/80 px-3 py-2.5 text-xs text-royal-200 focus:border-gold-400 focus:outline-none"
-          >
-            <option value="all">هەموو مامەڵەکان</option>
-            <option value="FOR_SALE">فرۆشتن (For Sale)</option>
-            <option value="FOR_RENT">کرێ (For Rent)</option>
-            <option value="FOR_EXCHANGE">گۆڕینەوە (Exchange)</option>
-          </select>
-
-          {/* Property Type Filter */}
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="rounded-xl border border-royal-700/80 bg-royal-950/80 px-3 py-2.5 text-xs text-royal-200 focus:border-gold-400 focus:outline-none"
-          >
-            <option value="all">هەموو جۆرەکانی موڵک</option>
-            <option value="HOUSE">خانوو (House)</option>
-            <option value="APARTMENT">شوقە (Apartment)</option>
-            <option value="VILLA">ڤێلا (Villa)</option>
-            <option value="LAND">زەوی (Land)</option>
-            <option value="COMMERCIAL">بازرگانی (Commercial)</option>
-            <option value="SHOP">دوکان (Shop)</option>
-            <option value="FARM">کێڵگە (Farm)</option>
-          </select>
-
-          {/* Sort Selector */}
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
-            className="rounded-xl border border-royal-700/80 bg-royal-950/80 px-3 py-2.5 text-xs text-gold-300 focus:border-gold-400 focus:outline-none"
+            onChange={(e) => setSortBy(e.target.value as 'code_desc' | 'price_desc' | 'price_asc')}
+            className="rounded-xl border border-royal-700/80 bg-royal-950/80 px-3 py-2 text-xs text-gold-300 focus:border-gold-400 focus:outline-none shrink-0"
           >
             <option value="code_desc">ڕیزبەندی بەپێی کۆد (گەورە بۆ بچووک)</option>
             <option value="price_desc">ڕیزبەندی بەپێی نرخ (گرانترین)</option>
             <option value="price_asc">ڕیزبەندی بەپێی نرخ (هەرزانترین)</option>
           </select>
         </div>
+
+        {/* Full Advanced Filter Bar (same as Home Page) */}
+        <PropertyFilterBar
+          filters={filters}
+          onChange={setFilters}
+          resultCount={loading ? undefined : meta.totalCount}
+        />
       </div>
 
       {/* Main Properties Content Area */}

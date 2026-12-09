@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useParams, Link, useLocation } from 'react-router-dom';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Phone,
   MessageCircle,
@@ -93,6 +93,7 @@ export function PropertyDetailPage() {
   const { profile } = useAuth();
   const { code } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const previewFromState = (location.state as { previewProperty?: Property } | null)?.previewProperty;
   const initialPreview =
     previewFromState && previewFromState.code === code ? previewFromState : null;
@@ -108,6 +109,7 @@ export function PropertyDetailPage() {
   const [savingOwner, setSavingOwner] = useState(false);
   const [bumping, setBumping] = useState(false);
   const [bumpedOk, setBumpedOk] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [canExpand, setCanExpand] = useState(false);
@@ -586,6 +588,29 @@ export function PropertyDetailPage() {
                 <Edit3 className="h-4 w-4" />
                 <span>{t.submit.editProperty}</span>
               </Link>
+              {profile?.role === 'ADMIN' && (
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={async () => {
+                    if (!property || deleting) return;
+                    if (!window.confirm(t.submit.deleteConfirm)) return;
+                    setDeleting(true);
+                    try {
+                      await api.delete(`/api/properties/${property.id}`);
+                      clearApiCache('/api/properties');
+                      navigate('/', { replace: true });
+                    } catch {
+                      alert(t.submit.failed);
+                      setDeleting(false);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-950/60 px-4 py-2.5 text-sm font-bold text-red-300 hover:bg-red-900/70 hover:border-red-400 transition shadow-lg flex-1 sm:flex-initial disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>{deleting ? 'سڕینەوە...' : t.submit.deleteProperty}</span>
+                </button>
+              )}
             </div>
           </div>
 
