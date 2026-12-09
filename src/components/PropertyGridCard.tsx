@@ -60,6 +60,7 @@ export function PropertyGridCard({ property }: { property: Property }) {
     <Link
       ref={rootRef}
       to={`/property/${property.code}`}
+      state={{ previewProperty: property }}
       className="property-grid-tile group"
       aria-label={title}
       onMouseEnter={prefetchDetail}

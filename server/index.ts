@@ -429,17 +429,71 @@ app.get('/api/properties/:idOrCode', optionalAuth, wrap(async (req: AuthRequest,
   const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(key);
   const isAdminOrStaff = req.userRole === 'ADMIN' || req.userRole === 'STAFF';
   const hasAuthUser = Boolean(req.userId);
+  const isPublicLookup = !isAdminOrStaff && !hasAuthUser && req.query.admin !== 'true';
+
+  if (isPublicLookup) {
+    const detailCacheKey = `detail:pub:${key}`;
+    const cachedDetail = getListingCache(detailCacheKey);
+    if (cachedDetail) {
+      const cachedId = (cachedDetail as { id?: string }).id;
+      if (cachedId) {
+        void db.insert(analytics)
+          .values({ propertyId: cachedId, viewsCount: 1 })
+          .onConflictDoUpdate({
+            target: analytics.propertyId,
+            set: { viewsCount: sql`${analytics.viewsCount} + 1` }
+          })
+          .catch(() => {});
+      }
+      res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+      res.json(cachedDetail);
+      return;
+    }
+  }
 
   let row: Record<string, any> | undefined;
 
-  if (isAdminOrStaff || hasAuthUser || req.query.admin === 'true') {
+  // Fast path: read from indexed materialized view (property_details_mv) first
+  const mvMatchCond = isUuid
+    ? or(eq(propertyDetailsMv.id, key), eq(propertyDetailsMv.code, key))
+    : eq(propertyDetailsMv.code, key);
+
+  const [mvRow] = await db
+    .select()
+    .from(propertyDetailsMv)
+    .where(
+      isPublicLookup
+        ? and(mvMatchCond, inArray(propertyDetailsMv.status, PUBLIC_STATUSES))
+        : mvMatchCond,
+    )
+    .limit(1)
+    .catch(() => []);
+
+  if (mvRow) {
+    const isOwner = Boolean(req.userId && mvRow.submitterId === req.userId);
+    const canViewNonPublic = isAdminOrStaff || isOwner || req.query.admin === 'true';
+    if (canViewNonPublic || PUBLIC_STATUSES.includes(mvRow.status)) {
+      if (isAdminOrStaff || isOwner) {
+        // Attach pendingChanges (not in MV) with a fast indexed PK lookup
+        const [metaRow] = await db
+          .select({ pendingChanges: properties.pendingChanges })
+          .from(properties)
+          .where(eq(properties.id, mvRow.id))
+          .limit(1);
+        row = { ...mvRow, pendingChanges: metaRow?.pendingChanges ?? null };
+      } else {
+        row = mvRow;
+      }
+    }
+  } else {
+    // Fallback if MV doesn't have the row yet (e.g. just created)
     const directMatch = isUuid
       ? or(eq(properties.id, key), eq(properties.code, key))
       : eq(properties.code, key);
     const [p] = await db.select().from(properties).where(directMatch).limit(1);
     if (p) {
       const isOwner = Boolean(req.userId && p.submitterId === req.userId);
-      const canViewNonPublic = isAdminOrStaff || isOwner;
+      const canViewNonPublic = isAdminOrStaff || isOwner || req.query.admin === 'true';
       if (canViewNonPublic || PUBLIC_STATUSES.includes(p.status)) {
         const [a] = await db.select().from(analytics).where(eq(analytics.propertyId, p.id)).limit(1);
         row = {
@@ -452,32 +506,6 @@ app.get('/api/properties/:idOrCode', optionalAuth, wrap(async (req: AuthRequest,
         };
       }
     }
-  } else {
-    const matchCond = isUuid
-      ? or(eq(propertyDetailsMv.id, key), eq(propertyDetailsMv.code, key))
-      : eq(propertyDetailsMv.code, key);
-
-    const [mvRow] = await db.select().from(propertyDetailsMv).where(
-      and(matchCond, inArray(propertyDetailsMv.status, PUBLIC_STATUSES))
-    ).catch(async () => {
-      const fallbackMatch = isUuid
-        ? or(eq(properties.id, key), eq(properties.code, key))
-        : eq(properties.code, key);
-      const [p] = await db.select().from(properties).where(
-        and(fallbackMatch, inArray(properties.status, PUBLIC_STATUSES))
-      );
-      if (!p) return [];
-      const [a] = await db.select().from(analytics).where(eq(analytics.propertyId, p.id));
-      return [{
-        ...p,
-        viewsCount: a?.viewsCount ?? 0,
-        phoneClicks: a?.phoneClicks ?? 0,
-        whatsappClicks: a?.whatsappClicks ?? 0,
-        saleContractsCount: a?.saleContractsCount ?? 0,
-        rentContractsCount: a?.rentContractsCount ?? 0,
-      }];
-    });
-    row = mvRow;
   }
 
   if (!row) return res.status(404).json({ error: 'Not found' });
@@ -526,6 +554,14 @@ app.get('/api/properties/:idOrCode', optionalAuth, wrap(async (req: AuthRequest,
     return;
   }
 
+  const maskedPublic = maskPropertyForPublic(fullProperty);
+  if (isPublicLookup) {
+    setListingCache(`detail:pub:${key}`, maskedPublic);
+    if (baseProperty.code && baseProperty.code !== key) {
+      setListingCache(`detail:pub:${baseProperty.code}`, maskedPublic);
+    }
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+  }
   void db.insert(analytics)
     .values({ propertyId: baseProperty.id, viewsCount: 1 })
     .onConflictDoUpdate({
@@ -533,7 +569,7 @@ app.get('/api/properties/:idOrCode', optionalAuth, wrap(async (req: AuthRequest,
       set: { viewsCount: sql`${analytics.viewsCount} + 1` }
     })
     .catch(() => {});
-  return res.json(maskPropertyForPublic(fullProperty));
+  return res.json(maskedPublic);
 }));
 
 function sanitizePropertyInput(body: Record<string, unknown>) {

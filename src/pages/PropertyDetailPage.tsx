@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useLocation } from 'react-router-dom';
 import {
   Phone,
   MessageCircle,
@@ -38,12 +38,67 @@ import { getOwnerContact, saveOwnerContact } from '@/lib/ownerContactService';
 import { TeamContactModal } from '@/components/TeamContactModal';
 import { PendingChangesPanel } from '@/components/PendingChangesPanel';
 
+function PropertyDetailSkeleton() {
+  return (
+    <div className="app-page property-detail pb-6 animate-fade-in">
+      <div className="property-detail-layout">
+        <section className="property-detail-media">
+          <div className="property-gallery property-gallery--detail">
+            <div className="property-gallery-viewport animate-pulse bg-royal-900/70" />
+            <div className="mt-2.5 flex gap-2 px-4 sm:px-0">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-14 w-14 rounded-xl bg-royal-900/70 animate-pulse" />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="property-detail-info space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="h-7 w-24 rounded-full bg-royal-800/80 animate-pulse" />
+            <div className="flex gap-2">
+              <div className="h-7 w-16 rounded-xl bg-royal-800/70 animate-pulse" />
+              <div className="h-7 w-20 rounded-xl bg-royal-800/70 animate-pulse" />
+            </div>
+          </div>
+          <div className="h-8 w-3/4 rounded-xl bg-royal-800/80 animate-pulse" />
+          <div className="h-7 w-40 rounded-xl bg-gold-500/20 animate-pulse" />
+          <div className="h-4 w-1/2 rounded-lg bg-royal-800/60 animate-pulse" />
+
+          <div className="property-detail-stats">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-14 rounded-2xl border border-royal-800/60 bg-royal-900/50 animate-pulse" />
+            ))}
+          </div>
+
+          <div className="property-detail-actions">
+            <div className="h-11 rounded-xl bg-gold-500/25 animate-pulse" />
+            <div className="h-11 rounded-xl bg-emerald-500/20 animate-pulse" />
+          </div>
+
+          <div className="mt-6 rounded-2xl border border-royal-800/70 bg-royal-900/35 p-5 space-y-2.5">
+            <div className="h-4 w-full rounded bg-royal-800/70 animate-pulse" />
+            <div className="h-4 w-11/12 rounded bg-royal-800/60 animate-pulse" />
+            <div className="h-4 w-4/5 rounded bg-royal-800/50 animate-pulse" />
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export function PropertyDetailPage() {
   const { t, lang, enumLabel, propertyDescription } = useLanguage();
   const { neighborhoods } = useNeighborhoods();
   const { profile } = useAuth();
   const { code } = useParams();
-  const [property, setProperty] = useState<Property | null>(null);
+  const location = useLocation();
+  const previewFromState = (location.state as { previewProperty?: Property } | null)?.previewProperty;
+  const initialPreview =
+    previewFromState && previewFromState.code === code ? previewFromState : null;
+
+  const [property, setProperty] = useState<Property | null>(initialPreview);
+  const [fullLoaded, setFullLoaded] = useState(false);
   const [ownerContact, setOwnerContact] = useState<OwnerContactData | null>(null);
   const [showOwnerModal, setShowOwnerModal] = useState(false);
   const [showTeamModal, setShowTeamModal] = useState(false);
@@ -66,18 +121,34 @@ export function PropertyDetailPage() {
 
   useEffect(() => {
     setIsExpanded(false);
+    const nextPreview =
+      previewFromState && previewFromState.code === code ? previewFromState : null;
+    setProperty((prev) => (prev?.code === code ? prev : nextPreview));
+    setFullLoaded(false);
   }, [code]);
 
   useEffect(() => {
     if (!code) return;
+    let cancelled = false;
     api
       .get<Property>(`/api/properties/${code}`, { auth: Boolean(profile), cacheMs: 20_000 })
-      .then(setProperty)
-      .catch(() => {});
+      .then((data) => {
+        if (cancelled) return;
+        setProperty(data);
+        setFullLoaded(true);
+      })
+      .catch(() => {
+        if (!cancelled) setFullLoaded(true);
+      });
 
     if (profile?.role === 'ADMIN' || profile?.role === 'STAFF') {
-      getOwnerContact(code).then(setOwnerContact).catch(() => {});
+      getOwnerContact(code).then((c) => {
+        if (!cancelled) setOwnerContact(c);
+      }).catch(() => {});
     }
+    return () => {
+      cancelled = true;
+    };
   }, [code, profile?.id, profile?.role]);
 
   const track = (event: 'phone' | 'whatsapp') => {
@@ -154,11 +225,11 @@ export function PropertyDetailPage() {
   }, [description, isExpanded]);
 
   if (!property) {
-    return <p className="py-20 text-center text-royal-400">{t.property.loading}</p>;
+    return <PropertyDetailSkeleton />;
   }
 
   return (
-    <div className="app-page property-detail pb-6">
+    <div className="app-page property-detail pb-6 animate-fade-in">
       <div className="property-detail-layout">
         <section className="property-detail-media">
           <PropertyImageGallery
@@ -326,6 +397,13 @@ export function PropertyDetailPage() {
           />
 
           <div className="relative mt-6 rounded-2xl border border-royal-800/80 bg-royal-900/35 p-4 sm:p-5 shadow-sm backdrop-blur-sm">
+            {!fullLoaded && !description ? (
+              <div className="space-y-2.5 animate-pulse">
+                <div className="h-4 w-full rounded bg-royal-800/70" />
+                <div className="h-4 w-11/12 rounded bg-royal-800/60" />
+                <div className="h-4 w-3/4 rounded bg-royal-800/50" />
+              </div>
+            ) : (
             <div
               ref={descRef}
               onClick={() => {
@@ -346,6 +424,7 @@ export function PropertyDetailPage() {
                 <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-royal-950 via-royal-950/80 to-transparent pointer-events-none" />
               )}
             </div>
+            )}
 
             {canExpand && (
               <button

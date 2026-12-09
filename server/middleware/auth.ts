@@ -6,6 +6,36 @@ import { createSupabaseServerClient } from '../supabaseAdmin.js';
 const supabaseKey =
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 
+let cachedSupabaseClient: ReturnType<typeof createSupabaseServerClient> | null = null;
+function getSupabaseClient() {
+  if (!cachedSupabaseClient && supabaseKey) {
+    cachedSupabaseClient = createSupabaseServerClient(supabaseKey);
+  }
+  return cachedSupabaseClient;
+}
+
+const TOKEN_CACHE_TTL_MS = 60_000;
+const TOKEN_CACHE_MAX = 500;
+const tokenCache = new Map<string, { userId: string; userRole: string; expiresAt: number }>();
+
+function getCachedToken(token: string) {
+  const hit = tokenCache.get(token);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    tokenCache.delete(token);
+    return null;
+  }
+  return hit;
+}
+
+function setCachedToken(token: string, userId: string, userRole: string) {
+  if (tokenCache.size >= TOKEN_CACHE_MAX) {
+    const firstKey = tokenCache.keys().next().value;
+    if (firstKey) tokenCache.delete(firstKey);
+  }
+  tokenCache.set(token, { userId, userRole, expiresAt: Date.now() + TOKEN_CACHE_TTL_MS });
+}
+
 export interface AuthRequest extends Request {
   userId?: string;
   userRole?: string;
@@ -16,11 +46,18 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
     const token = req.headers.authorization?.replace('Bearer ', '');
     if (!token) return res.status(401).json({ error: 'Unauthorized' });
 
-    if (!supabaseKey) {
+    const cached = getCachedToken(token);
+    if (cached) {
+      req.userId = cached.userId;
+      req.userRole = cached.userRole;
+      return next();
+    }
+
+    const supabase = getSupabaseClient();
+    if (!supabase) {
       return res.status(503).json({ error: 'Auth not configured' });
     }
 
-    const supabase = createSupabaseServerClient(supabaseKey);
     const { data, error } = await supabase.auth.getUser(token);
     if (error || !data.user) return res.status(401).json({ error: 'Invalid token' });
 
@@ -61,6 +98,7 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
 
     if (!profile) return res.status(401).json({ error: 'Profile not found' });
 
+    setCachedToken(token, profile.id, profile.role);
     req.userId = profile.id;
     req.userRole = profile.role;
     next();
@@ -72,9 +110,18 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
 export async function optionalAuth(req: AuthRequest, _res: Response, next: NextFunction) {
   try {
     const token = req.headers.authorization?.replace('Bearer ', '');
-    if (!token || !supabaseKey) return next();
+    if (!token) return next();
 
-    const supabase = createSupabaseServerClient(supabaseKey);
+    const cached = getCachedToken(token);
+    if (cached) {
+      req.userId = cached.userId;
+      req.userRole = cached.userRole;
+      return next();
+    }
+
+    const supabase = getSupabaseClient();
+    if (!supabase) return next();
+
     const { data, error } = await supabase.auth.getUser(token);
     if (error || !data.user) return next();
 
@@ -91,6 +138,7 @@ export async function optionalAuth(req: AuthRequest, _res: Response, next: NextF
       .limit(1);
 
     if (profile) {
+      setCachedToken(token, profile.id, profile.role);
       req.userId = profile.id;
       req.userRole = profile.role;
     }
