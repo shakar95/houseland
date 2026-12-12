@@ -25,6 +25,7 @@ import {
 import { api } from '@/lib/api';
 import type { AgencySettings, CrmEntry, Property } from '@/types';
 import { formatPrice } from '@/lib/format';
+import { getPublicSiteOrigin } from '@/lib/brand';
 import { useLanguage } from '@/context/LanguageContext';
 
 type ClientRole = 'BUYER' | 'SELLER' | 'TENANT' | 'LANDLORD';
@@ -465,7 +466,7 @@ export function CrmPage() {
     const phone = entry.phone;
     const propCode = prop?.code || '';
     const propTitle = prop?.title || '';
-    const propLink = prop ? `${window.location.origin}/property/${prop.code}` : '';
+    const propLink = prop ? `${getPublicSiteOrigin()}/property/${prop.code}` : '';
 
     if (type === 'seller_checkin') {
       if (lang === 'ar') {

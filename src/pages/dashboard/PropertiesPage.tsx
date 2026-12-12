@@ -18,6 +18,7 @@ import {
 import { api, clearApiCache } from '@/lib/api';
 import type { Property, PropertyFilters } from '@/types';
 import { formatPrice } from '@/lib/format';
+import { getPublicSiteOrigin } from '@/lib/brand';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import { resolveThumbnailUrl } from '@/lib/media';
@@ -250,7 +251,7 @@ export function PropertiesPage() {
   };
 
   const handleCopyLink = (code: string) => {
-    const url = `${window.location.origin}/property/${code}`;
+    const url = `${getPublicSiteOrigin()}/property/${code}`;
     navigator.clipboard.writeText(url).then(() => {
       setCopiedCode(code);
       setTimeout(() => setCopiedCode(null), 2500);

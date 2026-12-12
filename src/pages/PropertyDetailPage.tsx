@@ -31,6 +31,7 @@ import { PropertyImageGallery } from '@/components/PropertyImageGallery';
 import { ObfuscatedMap } from '@/components/maps/ObfuscatedMap';
 import type { Property } from '@/types';
 import { formatPrice, formatCountLabel, pickCountLabel, formatNumber } from '@/lib/format';
+import { getPublicSiteOrigin } from '@/lib/brand';
 import { useLanguage } from '@/context/LanguageContext';
 import { useNeighborhoods, getNeighborhoodLabelByName } from '@/hooks/useNeighborhoods';
 import { OwnerContactPicker, type OwnerContactData } from '@/components/OwnerContactPicker';
@@ -162,11 +163,8 @@ export function PropertyDetailPage() {
   const description = property ? propertyDescription(property.code, property.description ?? '') : '';
 
   const getShareUrl = () => {
-    if (!property) return window.location.href;
-    const isPublicOrigin =
-      window.location.origin.startsWith('https://') ||
-      (window.location.origin.startsWith('http://') && !window.location.hostname.includes('localhost'));
-    const base = isPublicOrigin ? window.location.origin : 'https://houseland.app';
+    const base = getPublicSiteOrigin();
+    if (!property) return `${base}${window.location.pathname}${window.location.search}`;
     return `${base}/property/${property.code}`;
   };
 

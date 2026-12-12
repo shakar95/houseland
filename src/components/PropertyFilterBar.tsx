@@ -11,6 +11,7 @@ import {
 import { useLanguage } from '@/context/LanguageContext';
 import { useNeighborhoods, getNeighborhoodLabelByName } from '@/hooks/useNeighborhoods';
 import { formatKurdishUsd, fromLocalizedDigits } from '@/lib/format';
+import { getPublicSiteOrigin } from '@/lib/brand';
 import type { PropertyFilters } from '@/types';
 
 function cleanNumericText(raw: string): string {
@@ -163,10 +164,7 @@ export function PropertyFilterBar({ filters, onChange, resultCount }: Props) {
     Object.entries(filters).forEach(([k, v]) => {
       if (v && v !== 'all') q.set(k, v);
     });
-    const isPublicOrigin =
-      window.location.origin.startsWith('https://') ||
-      (window.location.origin.startsWith('http://') && !window.location.hostname.includes('localhost'));
-    const base = isPublicOrigin ? window.location.origin : 'https://houseland.app';
+    const base = getPublicSiteOrigin();
     const qs = q.toString();
     const url = qs ? `${base}/?${qs}` : `${base}/`;
     try {
