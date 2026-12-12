@@ -68,6 +68,8 @@ export function ListingsPage() {
   const [hasMore, setHasMore] = useState(true);
 
   const [totalCount, setTotalCount] = useState<number | undefined>(undefined);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
 
   const observerTarget = useRef<HTMLDivElement | null>(null);
 
@@ -77,6 +79,7 @@ export function ListingsPage() {
     setHasMore(true);
     setInitialLoading(true);
     setTotalCount(undefined);
+    setFetchError(null);
 
     const query = buildQuery(filters, 1, 24);
     api
@@ -95,13 +98,14 @@ export function ListingsPage() {
           setHasMore(false);
         }
       })
-      .catch(() => {
+      .catch((err) => {
         setProperties([]);
         setTotalCount(0);
         setHasMore(false);
+        setFetchError(err instanceof Error ? err.message : 'Network error');
       })
       .finally(() => setInitialLoading(false));
-  }, [filters]);
+  }, [filters, retryTick]);
 
   // Load next batch
   const loadMore = useCallback(() => {
@@ -167,6 +171,18 @@ export function ListingsPage() {
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="property-grid-skeleton" />
             ))}
+          </div>
+        ) : fetchError ? (
+          <div className="app-empty mx-4 flex flex-col items-center gap-3 text-center">
+            <p className="text-royal-200">پەیوەندی بە سێرڤەرەوە سەرکەوتوو نەبوو</p>
+            <p className="text-xs text-royal-400" dir="ltr">{fetchError}</p>
+            <button
+              type="button"
+              onClick={() => setRetryTick((n) => n + 1)}
+              className="btn-gold px-5 py-2 text-sm"
+            >
+              هەوڵدانەوە
+            </button>
           </div>
         ) : properties.length === 0 ? (
           <div className="app-empty mx-4">

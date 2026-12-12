@@ -5,9 +5,18 @@ import { Capacitor } from '@capacitor/core';
 
 export const FALLBACK_API_URL = 'https://api.houseland.app';
 
+const rawEnvApiUrl = (import.meta.env.VITE_API_URL || '').trim();
+const isBadNativeUrl =
+  !rawEnvApiUrl ||
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(rawEnvApiUrl) ||
+  /onrender\.com/i.test(rawEnvApiUrl);
+
 export const BASE = (
-  import.meta.env.VITE_API_URL ||
-  (Capacitor.isNativePlatform() ? FALLBACK_API_URL : '')
+  Capacitor.isNativePlatform()
+    ? isBadNativeUrl
+      ? FALLBACK_API_URL
+      : rawEnvApiUrl
+    : rawEnvApiUrl
 ).replace(/\/+$/, '');
 
 export function resolveApiUrl(path: string): string {
@@ -57,11 +66,19 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   const headers: HeadersInit = {
-    'Content-Type': 'application/json',
+    ...(fetchOptions.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
     ...(auth ? await authHeader() : {}),
     ...fetchOptions.headers,
   };
-  const res = await fetch(`${BASE}${path}`, { ...fetchOptions, headers });
+  const url = `${BASE}${path}`;
+  let res: Response;
+  try {
+    res = await fetch(url, { ...fetchOptions, headers });
+  } catch (err) {
+    if (!isGet) throw err;
+    await new Promise((r) => setTimeout(r, 700));
+    res = await fetch(url, { ...fetchOptions, headers });
+  }
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
     throw new Error(err.error || 'Request failed');
