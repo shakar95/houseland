@@ -15,6 +15,7 @@ on:
         type: boolean
   push:
     tags:
+      - 'ios-v*'
       - 'v*'
 
 jobs:
@@ -49,9 +50,18 @@ jobs:
 
       - name: Set iOS Marketing Version & Build Number
         env:
-          IOS_VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          REF_NAME: ${{ github.ref_name }}
           IOS_BUILD_NUMBER: ${{ github.run_number }}
         run: |
+          if [ -n "$INPUT_VERSION_NAME" ]; then
+            IOS_VERSION_NAME="$INPUT_VERSION_NAME"
+          elif echo "$REF_NAME" | grep -Eq '^(ios-)?v[0-9]'; then
+            IOS_VERSION_NAME="$(echo "$REF_NAME" | sed -E 's/^(ios-)?v//')"
+          else
+            IOS_VERSION_NAME="1.0.0"
+          fi
+          echo "IOS_VERSION_NAME=${IOS_VERSION_NAME}" >> "$GITHUB_ENV"
           cd ios/App
           sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = ${IOS_VERSION_NAME};/g" App.xcodeproj/project.pbxproj
           sed -i '' -E "s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = ${IOS_BUILD_NUMBER};/g" App.xcodeproj/project.pbxproj
@@ -151,20 +161,33 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             archive
 
-      - name: Create ExportOptions.plist & Export Signed IPA
+      - name: Export & Upload Signed Build (Cloud Signing or Local .p12)
+        id: export_step
         if: steps.signing_check.outputs.ready == 'true'
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          HAS_P12: ${{ secrets.IOS_DIST_CERT_P12_BASE64 != '' }}
+          SHOULD_UPLOAD: ${{ inputs.upload_to_app_store == true || github.event_name == 'push' }}
         run: |
-          python3 -c '
+          # Without a local .p12 Distribution cert, destination="upload" uses Apple's
+          # Cloud-Managed Distribution certificate and uploads directly to App Store Connect.
+          if [ "$HAS_P12" != "true" ] && [ "$SHOULD_UPLOAD" = "true" ]; then
+            EXPORT_DEST="upload"
+          else
+            EXPORT_DEST="export"
+          fi
+          echo "destination=${EXPORT_DEST}" >> "$GITHUB_OUTPUT"
+          echo "Using ExportOptions destination=${EXPORT_DEST} (HAS_P12=${HAS_P12}, SHOULD_UPLOAD=${SHOULD_UPLOAD})"
+
+          EXPORT_DEST="$EXPORT_DEST" python3 -c '
           import os, plistlib
           plist = {
               "method": "app-store-connect",
               "signingStyle": "automatic",
               "teamID": os.environ["APPLE_TEAM_ID"],
-              "destination": "export",
+              "destination": os.environ["EXPORT_DEST"],
               "stripSwiftSymbols": True,
               "uploadSymbols": True,
               "manageAppVersionAndBuildNumber": False,
@@ -183,10 +206,20 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
-          ls -lh "$RUNNER_TEMP/export"
+          if [ "$EXPORT_DEST" = "upload" ]; then
+            {
+              echo "### ✅ iOS Build Uploaded to App Store Connect (TestFlight)"
+              echo "- **Bundle ID:** \`com.houseland.app\`"
+              echo "- **Version:** \`${IOS_VERSION_NAME}\` (Build \`${{ github.run_number }}\`)"
+              echo "- **Signing:** Apple Cloud-Managed Distribution (Direct Upload)"
+              echo "- Check **App Store Connect → Houseland → TestFlight** in ~5–15 minutes once Apple finishes processing."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            ls -lh "$RUNNER_TEMP/export"
+          fi
 
       - name: Upload Signed IPA Artifact
-        if: steps.signing_check.outputs.ready == 'true'
+        if: steps.signing_check.outputs.ready == 'true' && steps.export_step.outputs.destination == 'export'
         uses: actions/upload-artifact@v4
         with:
           name: houseland-ios-ipa-v${{ github.run_number }}
@@ -194,7 +227,7 @@ jobs:
           retention-days: 14
 
       - name: Upload IPA to App Store Connect (TestFlight)
-        if: steps.signing_check.outputs.ready == 'true' && (inputs.upload_to_app_store == true || github.event_name == 'push')
+        if: steps.signing_check.outputs.ready == 'true' && steps.export_step.outputs.destination == 'export' && (inputs.upload_to_app_store == true || github.event_name == 'push')
         env:
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
@@ -209,6 +242,6 @@ jobs:
           {
             echo "### ✅ iOS Build Uploaded to App Store Connect (TestFlight)"
             echo "- **Bundle ID:** \`com.houseland.app\`"
-            echo "- **Version:** \`${{ inputs.version_name || '1.0.0' }}\` (Build \`${{ github.run_number }}\`)"
+            echo "- **Version:** \`${IOS_VERSION_NAME}\` (Build \`${{ github.run_number }}\`)"
             echo "- Check **App Store Connect → Houseland → TestFlight** in ~5–15 minutes once Apple finishes processing."
           } >> "$GITHUB_STEP_SUMMARY"
