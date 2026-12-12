@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { Capacitor } from '@capacitor/core';
 import { clearAuthTokenCache, setCachedAuthToken } from './authTokenCache';
 
 export const FALLBACK_SUPABASE_URL = 'https://supabase.houseland.app';
@@ -14,9 +15,25 @@ export const supabase: SupabaseClient = supabaseConfigured
   ? createClient(url, anonKey)
   : (null as unknown as SupabaseClient);
 
+const NATIVE_OAUTH_REDIRECT = 'com.houseland.app://auth/callback';
+
 export async function signInWithGoogle() {
   if (!supabaseConfigured) {
     alert('Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env');
+    return;
+  }
+  if (Capacitor.isNativePlatform()) {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: NATIVE_OAUTH_REDIRECT,
+        skipBrowserRedirect: true,
+      },
+    });
+    if (error) throw error;
+    if (data?.url) {
+      window.open(data.url, '_system');
+    }
     return;
   }
   await supabase.auth.signInWithOAuth({
@@ -28,6 +45,20 @@ export async function signInWithGoogle() {
 export async function signInWithApple() {
   if (!supabaseConfigured) {
     alert('Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env');
+    return;
+  }
+  if (Capacitor.isNativePlatform()) {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'apple',
+      options: {
+        redirectTo: NATIVE_OAUTH_REDIRECT,
+        skipBrowserRedirect: true,
+      },
+    });
+    if (error) throw error;
+    if (data?.url) {
+      window.open(data.url, '_system');
+    }
     return;
   }
   await supabase.auth.signInWithOAuth({

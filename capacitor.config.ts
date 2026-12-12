@@ -7,7 +7,7 @@ const config: CapacitorConfig = {
   backgroundColor: '#060d1f',
   server: {
     androidScheme: 'https',
-    cleartext: true,
+    cleartext: false,
     allowNavigation: [
       'api.houseland.app',
       'supabase.houseland.app',
