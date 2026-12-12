@@ -10,6 +10,7 @@ import { PropertyImageUpload } from '@/components/PropertyImageUpload';
 import { uploadPropertyImages } from '@/lib/uploadPropertyImages';
 import { useNeighborhoods, getNeighborhoodLabelByName } from '@/hooks/useNeighborhoods';
 import { NeighborhoodSingleSelect } from '@/components/NeighborhoodSingleSelect';
+import { FacingSelect } from '@/components/FacingSelect';
 import { formatPrice } from '@/lib/format';
 import { readNumberInput } from '@/lib/numberInput';
 import { prefetchPropertyVideo } from '@/lib/videoPrefetch';
@@ -19,16 +20,6 @@ import type { Property } from '@/types';
 
 const propertyTypes = ['HOUSE', 'APARTMENT', 'VILLA', 'LAND', 'COMMERCIAL', 'SHOP', 'FARM'] as const;
 const transactionTypes = ['FOR_SALE', 'FOR_RENT', 'FOR_EXCHANGE'] as const;
-const facingDirections = [
-  'EAST',
-  'WEST',
-  'NORTH',
-  'SOUTH',
-  'NORTH_EAST',
-  'NORTH_WEST',
-  'SOUTH_EAST',
-  'SOUTH_WEST',
-] as const;
 const residentialTypes = new Set(['HOUSE', 'APARTMENT', 'VILLA']);
 
 const empty = {
@@ -405,18 +396,11 @@ export function SubmitPropertyPage() {
 
         <div>
           <label className="filter-label">{t.submit.facingLabel}</label>
-          <select
-            className="input-luxury mt-1"
+          <FacingSelect
             value={form.facing}
-            onChange={(e) => setForm({ ...form, facing: e.target.value })}
-          >
-            <option value="">{t.submit.facingPlaceholder}</option>
-            {facingDirections.map((dir) => (
-              <option key={dir} value={dir}>
-                {enumLabel(dir)}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setForm({ ...form, facing: val })}
+            className="input-luxury mt-1"
+          />
         </div>
         <div>
           <label className="filter-label">{t.submit.neighborhoodLabel}</label>
