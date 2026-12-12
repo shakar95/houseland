@@ -160,6 +160,10 @@ const ku: TranslationDict = {
     SOUTH: 'باشور',
     EAST: 'خۆرهەڵات',
     WEST: 'خۆرئاوا',
+    NORTH_EAST: 'باکوری خۆرهەڵات',
+    NORTH_WEST: 'باکوری خۆرئاوا',
+    SOUTH_EAST: 'باشوری خۆرهەڵات',
+    SOUTH_WEST: 'باشوری خۆرئاوا',
   },
   submit: {
     pageTitle: 'تۆمارکردنی موڵک',

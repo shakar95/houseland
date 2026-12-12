@@ -20,7 +20,16 @@ import { getOwnerContact, saveOwnerContact } from '@/lib/ownerContactService';
 
 const propertyTypes = ['HOUSE', 'APARTMENT', 'VILLA', 'LAND', 'COMMERCIAL', 'SHOP', 'FARM'] as const;
 const transactionTypes = ['FOR_SALE', 'FOR_RENT', 'FOR_EXCHANGE'] as const;
-const facingDirections = ['EAST', 'WEST', 'NORTH', 'SOUTH'] as const;
+const facingDirections = [
+  'EAST',
+  'WEST',
+  'NORTH',
+  'SOUTH',
+  'NORTH_EAST',
+  'NORTH_WEST',
+  'SOUTH_EAST',
+  'SOUTH_WEST',
+] as const;
 const residentialTypes = new Set(['HOUSE', 'APARTMENT', 'VILLA']);
 const statusOptions = ['APPROVED', 'PENDING', 'REJECTED', 'SOLD', 'RENTED'] as const;
 
@@ -601,8 +610,9 @@ export function EditPropertyPage() {
             <label className="filter-label">{t.submit.neighborhoodLabel}</label>
             <NeighborhoodSingleSelect
               value={form.neighborhood}
-              onChange={(val) => {
-                const nData = neighborhoods.find((n) => n.name === val);
+              allowAdd
+              onChange={(val, picked) => {
+                const nData = picked || neighborhoods.find((n) => n.name === val);
                 if (nData) {
                   setForm({ ...form, neighborhood: val, latitude: nData.latitude, longitude: nData.longitude });
                 } else {

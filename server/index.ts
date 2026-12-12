@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { db } from './db/index.js';
-import { agencySettings, staff, profiles, properties, analytics, contracts, crmEntries, neighborhoods, propertyDetailsMv, type PendingChangesPayload } from './db/schema.js';
+import { agencySettings, staff, profiles, properties, analytics, contracts, crmEntries, neighborhoods, propertyDetailsMv, facingDirectionEnum, type PendingChangesPayload } from './db/schema.js';
 import { eq, desc, and, or, sql, inArray, ilike, count, asc } from 'drizzle-orm';
 import { requireAuth, optionalAuth, requireRole, type AuthRequest } from './middleware/auth.js';
 import { generatePropertyCode } from './utils/propertyCode.js';
@@ -181,7 +181,7 @@ app.get('/api/admin/neighborhoods', requireAuth, requireRole('ADMIN'), wrap(asyn
   })));
 }));
 
-app.post('/api/admin/neighborhoods', requireAuth, requireRole('ADMIN'), wrap(async (req, res) => {
+app.post('/api/admin/neighborhoods', requireAuth, requireRole('ADMIN', 'STAFF'), wrap(async (req, res) => {
   const { name, city, nameEn, nameKu, nameAr, latitude, longitude, aliases } = req.body;
   if (!name || typeof name !== 'string' || !name.trim()) {
     return res.status(400).json({ error: 'Name is required' });
@@ -604,7 +604,7 @@ function sanitizePropertyInput(body: Record<string, unknown>) {
     floors: intOrNull(body.floors),
     bedrooms: intOrNull(body.bedrooms),
     bathrooms: intOrNull(body.bathrooms),
-    facing: body.facing && ['NORTH', 'SOUTH', 'EAST', 'WEST'].includes(String(body.facing)) ? (body.facing as any) : null,
+    facing: body.facing && (facingDirectionEnum.enumValues as readonly string[]).includes(String(body.facing)) ? (body.facing as any) : null,
     videoLink: strOrNull(body.videoLink),
     latitude: typeof body.latitude === 'number' ? body.latitude : Number(body.latitude) || 35.556,
     longitude: typeof body.longitude === 'number' ? body.longitude : Number(body.longitude) || 45.432,
@@ -1096,7 +1096,7 @@ app.patch('/api/properties/:id', requireAuth, wrap(async (req: AuthRequest, res)
   if (body.bedrooms !== undefined) updateData.bedrooms = intOrNull(body.bedrooms);
   if (body.bathrooms !== undefined) updateData.bathrooms = intOrNull(body.bathrooms);
   if (body.facing !== undefined) {
-    updateData.facing = body.facing && ['NORTH', 'SOUTH', 'EAST', 'WEST'].includes(String(body.facing)) ? (body.facing as any) : null;
+    updateData.facing = body.facing && (facingDirectionEnum.enumValues as readonly string[]).includes(String(body.facing)) ? (body.facing as any) : null;
   }
   if (body.latitude !== undefined) updateData.latitude = typeof body.latitude === 'number' ? body.latitude : Number(body.latitude) || 35.556;
   if (body.longitude !== undefined) updateData.longitude = typeof body.longitude === 'number' ? body.longitude : Number(body.longitude) || 45.432;

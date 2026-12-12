@@ -160,6 +160,10 @@ const en: TranslationDict = {
     SOUTH: 'South',
     EAST: 'East',
     WEST: 'West',
+    NORTH_EAST: 'Northeast',
+    NORTH_WEST: 'Northwest',
+    SOUTH_EAST: 'Southeast',
+    SOUTH_WEST: 'Southwest',
   },
   submit: {
     pageTitle: 'Submit Property',

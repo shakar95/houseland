@@ -37,7 +37,16 @@ type PopupKey = 'type' | 'neighborhood' | 'price' | 'area';
 
 const types = ['HOUSE', 'APARTMENT', 'VILLA', 'LAND', 'COMMERCIAL', 'SHOP', 'FARM'] as const;
 const transactionFilters = ['FOR_SALE', 'FOR_RENT', 'FOR_EXCHANGE'] as const;
-const facingDirections = ['NORTH', 'SOUTH', 'EAST', 'WEST'] as const;
+const facingDirections = [
+  'NORTH',
+  'SOUTH',
+  'EAST',
+  'WEST',
+  'NORTH_EAST',
+  'NORTH_WEST',
+  'SOUTH_EAST',
+  'SOUTH_WEST',
+] as const;
 const floorPresets = ['1', '2', '3', '4', '5', '6+'] as const;
 const streetWidthPresets = ['6', '8', '10', '12', '15', '20', '30+'] as const;
 

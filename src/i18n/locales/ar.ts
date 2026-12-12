@@ -160,6 +160,10 @@ const ar: TranslationDict = {
     SOUTH: 'جنوب',
     EAST: 'شرق',
     WEST: 'غرب',
+    NORTH_EAST: 'شمال شرق',
+    NORTH_WEST: 'شمال غرب',
+    SOUTH_EAST: 'جنوب شرق',
+    SOUTH_WEST: 'جنوب غرب',
   },
   submit: {
     pageTitle: 'تسجيل عقار',

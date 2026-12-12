@@ -19,6 +19,11 @@ const CACHE_TTL_MS = 30_000;
 let cachedNeighborhoods: Neighborhood[] | null = null;
 let cacheExpiresAt = 0;
 let fetchPromise: Promise<Neighborhood[]> | null = null;
+const subscribers = new Set<(data: Neighborhood[]) => void>();
+
+function notifySubscribers(data: Neighborhood[]) {
+  subscribers.forEach((cb) => cb(data));
+}
 
 function getNeighborhoodLocalName(n: Neighborhood, lang: Lang): string {
   if (lang === 'en') return n.nameEn || n.name;
@@ -79,6 +84,17 @@ export function clearNeighborhoodsCache() {
   fetchPromise = null;
 }
 
+/** Optimistically insert a newly created neighborhood into cache and notify all hooks. */
+export function appendNeighborhoodToCache(item: Neighborhood) {
+  const current = cachedNeighborhoods ? [...cachedNeighborhoods] : [];
+  if (!current.some((n) => n.id === item.id || n.name === item.name)) {
+    current.push({ ...item, propertyCount: item.propertyCount ?? 0 });
+  }
+  cachedNeighborhoods = current;
+  cacheExpiresAt = Date.now() + CACHE_TTL_MS;
+  notifySubscribers(current);
+}
+
 function loadNeighborhoods(force = false): Promise<Neighborhood[]> {
   const now = Date.now();
   if (!force && cachedNeighborhoods && now < cacheExpiresAt) {
@@ -93,6 +109,7 @@ function loadNeighborhoods(force = false): Promise<Neighborhood[]> {
       cachedNeighborhoods = data;
       cacheExpiresAt = Date.now() + CACHE_TTL_MS;
       fetchPromise = null;
+      notifySubscribers(data);
       return data;
     })
     .catch((err) => {
@@ -111,6 +128,15 @@ export function useNeighborhoods() {
   useEffect(() => {
     let cancelled = false;
 
+    const onUpdate = (data: Neighborhood[]) => {
+      if (!cancelled) {
+        setNeighborhoods(data);
+        setLoading(false);
+        setError(null);
+      }
+    };
+    subscribers.add(onUpdate);
+
     loadNeighborhoods()
       .then((data) => {
         if (cancelled) return;
@@ -127,6 +153,7 @@ export function useNeighborhoods() {
 
     return () => {
       cancelled = true;
+      subscribers.delete(onUpdate);
     };
   }, []);
 
