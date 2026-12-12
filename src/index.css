@@ -221,6 +221,26 @@ html[dir='rtl'] * {
   @apply rounded-2xl border border-dashed border-royal-700 bg-royal-900/40 py-16 text-center text-royal-400;
 }
 
+/* Hide floating bottom nav while native keyboard is open so inputs & filters have full room */
+html.keyboard-open .bottom-nav,
+html.keyboard-open .app-shell::after {
+  display: none !important;
+}
+
+html.keyboard-open .app-main {
+  padding-bottom: 1.5rem;
+}
+
+html.keyboard-open .filter-popup-root {
+  align-items: center;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+html.keyboard-open .filter-popup-card {
+  max-height: calc(100dvh - 1rem);
+}
+
 /* ——— Bottom navigation ——— */
 .bottom-nav {
   position: fixed;

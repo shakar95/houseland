@@ -3,6 +3,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { App as CapApp } from '@capacitor/app';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { Keyboard } from '@capacitor/keyboard';
 import { Network } from '@capacitor/network';
 import { supabase, supabaseConfigured } from './supabase';
 
@@ -257,6 +258,24 @@ export async function initNativeApp(onNavigateBack?: () => boolean) {
     });
   } catch (err) {
     console.warn('[Native] appUrlOpen listener error:', err);
+  }
+
+  try {
+    // 5. Hide floating bottom navigation cleanly while native software keyboard is open
+    await Keyboard.addListener('keyboardWillShow', () => {
+      document.documentElement.classList.add('keyboard-open');
+    });
+    await Keyboard.addListener('keyboardDidShow', () => {
+      document.documentElement.classList.add('keyboard-open');
+    });
+    await Keyboard.addListener('keyboardWillHide', () => {
+      document.documentElement.classList.remove('keyboard-open');
+    });
+    await Keyboard.addListener('keyboardDidHide', () => {
+      document.documentElement.classList.remove('keyboard-open');
+    });
+  } catch (err) {
+    console.warn('[Native] Keyboard listener error:', err);
   }
 }
 
