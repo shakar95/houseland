@@ -1,6 +1,25 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { clearAuthTokenCache, setCachedAuthToken } from './authTokenCache';
+
+interface NativeGoogleAuthPlugin {
+  signIn(options?: { serverClientId?: string }): Promise<{
+    idToken: string;
+    email?: string;
+    displayName?: string;
+  }>;
+  signOut(): Promise<void>;
+}
+
+const NativeGoogleAuth = registerPlugin<NativeGoogleAuthPlugin>('NativeGoogleAuth');
+
+// Google Cloud Project 93973793216:
+// - Web Client ID (used as serverClientId to mint ID token for Supabase GoTrue)
+// - Android Client ID: 93973793216-ajl4tejo3j6vqhoji4c56lq40t3dtgdm.apps.googleusercontent.com
+export const GOOGLE_WEB_CLIENT_ID =
+  '93973793216-5e8m441difv3141tj42dlko7qr49oumo.apps.googleusercontent.com';
+export const GOOGLE_ANDROID_CLIENT_ID =
+  '93973793216-ajl4tejo3j6vqhoji4c56lq40t3dtgdm.apps.googleusercontent.com';
 
 export const FALLBACK_SUPABASE_URL = 'https://supabase.houseland.app';
 export const FALLBACK_SUPABASE_ANON_KEY =
@@ -22,6 +41,33 @@ export async function signInWithGoogle() {
     alert('Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env');
     return;
   }
+
+  // Android Native Google Sign-In sheet (Play Services -> Supabase signInWithIdToken)
+  if (Capacitor.getPlatform() === 'android') {
+    try {
+      const result = await NativeGoogleAuth.signIn({
+        serverClientId: GOOGLE_WEB_CLIENT_ID,
+      });
+      if (result?.idToken) {
+        clearAuthTokenCache();
+        const { data, error } = await supabase.auth.signInWithIdToken({
+          provider: 'google',
+          token: result.idToken,
+        });
+        if (error) throw error;
+        setCachedAuthToken(data.session?.access_token ?? null);
+        return;
+      }
+    } catch (err: any) {
+      const code = String(err?.code || err?.message || '');
+      // Do not launch browser if user deliberately closed/cancelled the native account picker
+      if (code.includes('CANCELED') || code.includes('12501') || code.includes('canceled')) {
+        return;
+      }
+      console.warn('[Auth] Native Google Sign-In unavailable, falling back to OAuth:', err);
+    }
+  }
+
   if (Capacitor.isNativePlatform()) {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -98,6 +144,9 @@ export async function signUpWithPassword(email: string, password: string, fullNa
 }
 
 export async function signOut() {
+  if (Capacitor.getPlatform() === 'android') {
+    await NativeGoogleAuth.signOut().catch(() => {});
+  }
   if (supabaseConfigured) await supabase.auth.signOut();
   clearAuthTokenCache();
 }

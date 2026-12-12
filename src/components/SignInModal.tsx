@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Home, Lock, LogIn, User, X } from 'lucide-react';
-import { signInWithApple, signInWithGoogle, signInWithPassword } from '@/lib/supabase';
+import { getAccessToken, signInWithApple, signInWithGoogle, signInWithPassword } from '@/lib/supabase';
 import { getAuthErrorKey, getAuthErrorRaw } from '@/lib/authErrors';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -131,7 +131,20 @@ export function SignInModal({ open, onClose, onSuccess }: SignInModalProps) {
         <div className="mt-6 space-y-3">
           <button
             type="button"
-            onClick={() => signInWithGoogle()}
+            onClick={async () => {
+              setError('');
+              try {
+                await signInWithGoogle();
+                const token = await getAccessToken();
+                if (token) {
+                  await refreshProfile();
+                  onSuccess?.();
+                  close();
+                }
+              } catch (err) {
+                setError(getAuthErrorRaw(err));
+              }
+            }}
             className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-royal-600 bg-white px-4 py-3 text-sm font-semibold text-royal-900 shadow-md transition hover:bg-royal-50 active:scale-[0.98]"
           >
             <GoogleIcon />
