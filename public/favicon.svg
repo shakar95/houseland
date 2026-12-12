@@ -1,4 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="6" fill="#1e3270"/>
-  <path d="M8 22V12l8-6 8 6v10h-6v-6h-4v6H8z" fill="#d4a017"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#152550"/>
+      <stop offset="55%" stop-color="#0c1835"/>
+      <stop offset="100%" stop-color="#060d1f"/>
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0d89a"/>
+      <stop offset="35%" stop-color="#e4bc5c"/>
+      <stop offset="75%" stop-color="#d4a017"/>
+      <stop offset="100%" stop-color="#946b09"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#d4a017" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bgGrad)"/>
+  <rect x="86" y="86" width="340" height="340" rx="76" fill="none" stroke="#d4a017" stroke-opacity="0.24" stroke-width="14"/>
+  <rect x="102" y="102" width="308" height="308" rx="64" fill="url(#goldGrad)" filter="url(#glow)"/>
+  <g transform="translate(148, 148) scale(9.0)" fill="none" stroke="#060d1f" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>
+    <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+  </g>
 </svg>
