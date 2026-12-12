@@ -26,14 +26,16 @@ if (!sanitizeEnvUrl('DATABASE_URL')) {
 sanitizeEnvUrl('DIRECT_URL');
 process.env.NODE_ENV = 'production';
 
-console.log('[houseland] Syncing database (prisma db push)...');
-const db = spawnSync('npx', ['prisma', 'db', 'push', '--skip-generate', '--accept-data-loss'], {
-  stdio: 'inherit',
-  env: process.env,
-});
-if (db.status !== 0) {
-  console.error('[houseland] prisma db push failed.');
-  process.exit(db.status ?? 1);
+if (process.env.RUN_DB_PUSH === 'true') {
+  console.log('[houseland] Syncing database (drizzle-kit push)...');
+  const db = spawnSync('npx', ['drizzle-kit', 'push', '--force'], {
+    stdio: 'inherit',
+    env: process.env,
+  });
+  if (db.status !== 0) {
+    console.error('[houseland] drizzle-kit push failed.');
+    process.exit(db.status ?? 1);
+  }
 }
 
 console.log('[houseland] Starting server on port', process.env.PORT || 3001);

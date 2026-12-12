@@ -5,7 +5,7 @@ Premium single-agency real estate web app for **Houseland** (Sulaymaniyah, Iraq)
 ## Stack
 
 - **Frontend:** React 19, Vite, Tailwind CSS 4, React Router, Leaflet, Recharts
-- **Backend:** Express API + Prisma ORM
+- **Backend:** Express API + Drizzle ORM
 - **Auth & DB:** Supabase (Google OAuth + PostgreSQL)
 
 ## Theme
@@ -26,8 +26,7 @@ Premium single-agency real estate web app for **Houseland** (Sulaymaniyah, Iraq)
 ```bash
 cd houseland
 npm install
-npx prisma generate
-npx prisma db push
+npm run db:push
 npm run db:seed
 ```
 
@@ -58,7 +57,7 @@ If you see **404 on `/api/properties`**, another app may be using port 3001 — 
 **Do not set `NODE_ENV` on Render** — it makes `npm install` skip Vite/TypeScript and the build fails.
 
 3. **Build command:** `npm run build:render`  
-4. **Start command:** `npm start` (syncs DB via `prisma db push`, then runs the server)  
+4. **Start command:** `npm start` (runs the built Express + Drizzle server; run `npm run db:push` when applying schema changes)  
 5. **`DATABASE_URL` on Render** — paste the pooler URI **without** extra quotes:
    - Must start with `postgresql://`
    - Example shape: `postgresql://postgres.REF:ENCODED_PASS@aws-1-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require`

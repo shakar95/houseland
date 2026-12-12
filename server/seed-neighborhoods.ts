@@ -1,10 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { db } from './db/index.js';
+import { db, queryClient } from './db/index.js';
 import { neighborhoods } from './db/schema.js';
 import { sql } from 'drizzle-orm';
-import { PrismaClient } from '@prisma/client';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -69,9 +68,7 @@ async function main() {
   console.log(`Extracted ${uniqueNeighborhoods.size} unique neighborhoods.`);
 
   console.log('Clearing existing neighborhoods...');
-  // await db.delete(neighborhoods); // Prisma will do it
-  const prisma = new PrismaClient();
-  await prisma.neighborhood.deleteMany({});
+  await db.delete(neighborhoods);
 
   console.log('Inserting neighborhoods...');
   const insertData = Array.from(uniqueNeighborhoods.entries()).map(([name, coords]) => ({
@@ -84,13 +81,14 @@ async function main() {
   }));
 
   if (insertData.length > 0) {
-    await prisma.neighborhood.createMany({
-      data: insertData,
-      skipDuplicates: true,
-    });
+    await db
+      .insert(neighborhoods)
+      .values(insertData)
+      .onConflictDoNothing({ target: neighborhoods.name });
   }
 
   console.log('Done seeding neighborhoods.');
+  await queryClient.end();
   process.exit(0);
 }
 

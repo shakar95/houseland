@@ -4,7 +4,6 @@ import cors from 'cors';
 import fs from 'node:fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { prisma } from './prisma.js';
 import { db } from './db/index.js';
 import { agencySettings, staff, profiles, properties, analytics, contracts, crmEntries, neighborhoods, propertyDetailsMv, type PendingChangesPayload } from './db/schema.js';
 import { eq, desc, and, or, sql, inArray, ilike, count, asc } from 'drizzle-orm';
@@ -36,7 +35,6 @@ import {
   listingCacheKey,
   invalidateListingCache,
 } from './utils/listingCache.js';
-import { PropertyStatus } from '@prisma/client';
 
 function param(value: string | string[]): string {
   return Array.isArray(value) ? value[0] : value;
@@ -1572,7 +1570,7 @@ app.get('/api/health', (_req, res) => res.json({ ok: true }));
 if (process.env.NODE_ENV !== 'production') {
   app.post('/api/dev/ensure-test-users', wrap(async (_req, res) => {
     try {
-      const results = await ensureTestUsers(prisma);
+      const results = await ensureTestUsers();
       res.json({ ok: true, results });
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Setup failed';

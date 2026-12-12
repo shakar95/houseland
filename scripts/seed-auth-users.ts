@@ -1,19 +1,17 @@
 /**
- * Creates Supabase Auth users (email + password) and syncs Prisma profiles.
+ * Creates Supabase Auth users (email + password) and syncs Drizzle profiles.
  * Requires SUPABASE_SERVICE_ROLE_KEY in .env
  *
  * Run: npm run db:seed:auth
  */
 import 'dotenv/config';
-import { PrismaClient } from '@prisma/client';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { queryClient } from '../server/db/index.js';
 import { ensureTestUsers } from '../server/ensureTestUsers.js';
 
-const prisma = new PrismaClient();
-
 async function main() {
-  const results = await ensureTestUsers(prisma);
+  const results = await ensureTestUsers();
   for (const r of results) console.log(r.email, '→', r.status);
 
   const lines = [
@@ -34,4 +32,4 @@ main()
     console.error(e);
     process.exit(1);
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => queryClient.end());

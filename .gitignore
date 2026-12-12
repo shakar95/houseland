@@ -7,7 +7,6 @@ dist-server
 !.env.example
 *.local
 .DS_Store
-prisma/*.db
 Readme.txt
 .chrome-session/
 houseland_posts.json

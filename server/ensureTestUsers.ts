@@ -1,22 +1,27 @@
-﻿import { PrismaClient, UserRole } from '@prisma/client';
+import { db, profiles, type UserRole } from './db/index.js';
 import { createSupabaseAdmin } from './supabaseAdmin.js';
 
-const TEST_USERS = [
+const TEST_USERS: ReadonlyArray<{
+  email: string;
+  password: string;
+  role: UserRole;
+  fullName: string;
+}> = [
   {
     email: 'admin@houseland.iq',
     password: 'HouselandAdmin2026!',
-    role: UserRole.ADMIN,
+    role: 'ADMIN',
     fullName: 'بەڕێوەبەری هاوسلاند',
   },
   {
     email: 'client@houseland.iq',
     password: 'HouselandClient2026!',
-    role: UserRole.CLIENT,
+    role: 'CLIENT',
     fullName: 'بەکارهێنەری تاقیکردنەوە',
   },
-] as const;
+];
 
-export async function ensureTestUsers(prisma: PrismaClient) {
+export async function ensureTestUsers() {
   const admin = createSupabaseAdmin();
   const results: { email: string; status: string }[] = [];
 
@@ -56,16 +61,22 @@ export async function ensureTestUsers(prisma: PrismaClient) {
       results.push({ email: u.email, status: 'created' });
     }
 
-    await prisma.profile.upsert({
-      where: { email: u.email },
-      update: { role: u.role, fullName: u.fullName, googleAuthId: authUserId ?? null },
-      create: {
+    await db
+      .insert(profiles)
+      .values({
         email: u.email,
         fullName: u.fullName,
         role: u.role,
         googleAuthId: authUserId ?? null,
-      },
-    });
+      })
+      .onConflictDoUpdate({
+        target: profiles.email,
+        set: {
+          role: u.role,
+          fullName: u.fullName,
+          googleAuthId: authUserId ?? null,
+        },
+      });
   }
 
   return results;

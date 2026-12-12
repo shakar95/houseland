@@ -7,6 +7,7 @@ import {
   integer,
   jsonb,
   pgEnum,
+  pgMaterializedView,
   pgTable,
   text,
   timestamp,
@@ -21,10 +22,10 @@ export interface SocialLinkItem {
   url: string;
 }
 
-/** App-side UUID — DB columns often have no gen_random_uuid() default (Prisma @default(uuid())). */
+/** App-side UUID — DB columns often have no gen_random_uuid() default. */
 const uuidPk = () => uuid('id').primaryKey().$defaultFn(() => randomUUID());
 
-// ——— Enums (exact match to PostgreSQL types created by Prisma) ———
+// ——— Enums (PostgreSQL enum types) ———
 export const userRoleEnum = pgEnum('UserRole', ['ADMIN', 'STAFF', 'CLIENT']);
 export const propertyTypeEnum = pgEnum('PropertyType', [
   'HOUSE',
@@ -177,8 +178,8 @@ export const properties = pgTable(
 );
 
 // ——— Materialized View (property_details_mv) ———
-export const propertyDetailsMv = pgTable('property_details_mv', {
-  id: uuid('id').primaryKey(),
+export const propertyDetailsMv = pgMaterializedView('property_details_mv', {
+  id: uuid('id').notNull(),
   code: text('code').notNull(),
   title: text('title').notNull(),
   description: text('description').notNull(),
@@ -213,7 +214,7 @@ export const propertyDetailsMv = pgTable('property_details_mv', {
   whatsappClicks: integer('whatsapp_clicks').notNull(),
   saleContractsCount: integer('sale_contracts_count').notNull(),
   rentContractsCount: integer('rent_contracts_count').notNull(),
-});
+}).existing();
 
 // ——— Analytics Table ———
 export const analytics = pgTable('analytics', {
@@ -267,21 +268,25 @@ export const contracts = pgTable('contracts', {
 });
 
 // ——— Neighborhoods Table ———
-export const neighborhoods = pgTable('neighborhoods', {
-  id: uuidPk(),
-  name: text('name').notNull().unique(),
-  /** City/district within the governorate — e.g. sulaymaniyah, kalar */
-  city: text('city').notNull().default('sulaymaniyah'),
-  nameEn: text('nameEn'),
-  nameKu: text('nameKu'),
-  nameAr: text('nameAr'),
-  latitude: doublePrecision('latitude').notNull(),
-  longitude: doublePrecision('longitude').notNull(),
-  aliases: text('aliases').array().notNull().default(sql`'{}'`),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .$defaultFn(() => new Date())
-    .notNull(),
-});
+export const neighborhoods = pgTable(
+  'neighborhoods',
+  {
+    id: uuidPk(),
+    name: text('name').notNull().unique(),
+    /** City/district within the governorate — e.g. sulaymaniyah, kalar */
+    city: text('city').notNull().default('sulaymaniyah'),
+    nameEn: text('nameEn'),
+    nameKu: text('nameKu'),
+    nameAr: text('nameAr'),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+    aliases: text('aliases').array().notNull().default(sql`'{}'`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [index('neighborhoods_city_idx').on(table.city)]
+);
 
 // ——— Drizzle Relations (for relational queries) ———
 export const profilesRelations = relations(profiles, ({ many, one }) => ({

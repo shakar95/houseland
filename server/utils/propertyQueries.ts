@@ -1,5 +1,3 @@
-import type { Prisma, PropertyStatus as PrismaPropertyStatus } from '@prisma/client';
-import { PropertyStatus as Status } from '@prisma/client';
 import {
   and,
   eq,
@@ -20,7 +18,6 @@ import {
 } from '../db/schema.js';
 
 export const PUBLIC_STATUSES: PropertyStatus[] = ['APPROVED'];
-export const PRISMA_PUBLIC_STATUSES: PrismaPropertyStatus[] = [Status.APPROVED];
 
 /** Drizzle column selection for listing cards / grid */
 export const PUBLIC_LIST_COLUMNS = {
@@ -65,46 +62,6 @@ export const ADMIN_LIST_COLUMNS = {
   bumpedAt: properties.bumpedAt,
   updatedAt: properties.updatedAt,
 };
-
-/** Fields needed for listing cards / grid — thumbnail only, no full images array (Prisma). */
-export const PUBLIC_LIST_SELECT = {
-  id: true,
-  code: true,
-  title: true,
-  propertyType: true,
-  transactionType: true,
-  areaSqm: true,
-  price: true,
-  currency: true,
-  bedrooms: true,
-  bathrooms: true,
-  floors: true,
-  facing: true,
-  neighborhood: true,
-  status: true,
-  thumbnailUrl: true,
-  imageCount: true,
-  videoLink: true,
-  frontageMeters: true,
-  streetWidth: true,
-  streetWidth2: true,
-  isCorner: true,
-  nearestLandmark: true,
-} satisfies Prisma.PropertySelect;
-
-/** Dashboard / CRM — no descriptions or image arrays (Prisma). */
-export const ADMIN_LIST_SELECT = {
-  id: true,
-  code: true,
-  title: true,
-  status: true,
-  price: true,
-  currency: true,
-  propertyType: true,
-  transactionType: true,
-  neighborhood: true,
-  thumbnailUrl: true,
-} satisfies Prisma.PropertySelect;
 
 export function parseMulti(value: unknown) {
   if (!value || value === 'all') return [] as string[];
@@ -299,94 +256,6 @@ export function buildDrizzlePropertyWhere(
 ): SQL | undefined {
   const conditions = buildDrizzlePropertyConditions(query, isAdmin);
   return conditions.length ? and(...conditions) : undefined;
-}
-
-/** Legacy Prisma WHERE input builder */
-export function buildPropertyWhere(
-  query: Record<string, unknown>,
-  isAdmin: boolean
-): Prisma.PropertyWhereInput {
-  const {
-    code,
-    minArea,
-    maxArea,
-    minPrice,
-    maxPrice,
-    neighborhood,
-    floor,
-    floors: floorsParam,
-    facing,
-    streetWidth,
-    minStreetWidth,
-    maxStreetWidth,
-    propertyType,
-    transactionType,
-    status,
-  } = query;
-
-  const neighborhoods = parseMulti(neighborhood);
-  const propertyTypes = parseMulti(propertyType);
-  const transactionTypes = parseMulti(transactionType);
-  const facings = parseMulti(facing);
-
-  const where: Prisma.PropertyWhereInput = {};
-
-  if (!isAdmin) {
-    where.status = { in: PRISMA_PUBLIC_STATUSES };
-  } else if (status && status !== 'all') {
-    where.status = status as PrismaPropertyStatus;
-  }
-
-  if (code) {
-    where.code = { contains: String(code), mode: 'insensitive' };
-  }
-  if (neighborhoods.length > 0) {
-    where.neighborhood = { in: neighborhoods };
-  }
-  if (propertyTypes.length > 0) {
-    where.propertyType = { in: propertyTypes as Prisma.EnumPropertyTypeFilter['in'] };
-  }
-  if (transactionTypes.length > 0) {
-    where.transactionType = { in: transactionTypes as Prisma.EnumTransactionTypeFilter['in'] };
-  }
-  if (facings.length > 0) {
-    where.facing = { in: facings as any };
-  }
-
-  const floorItems = parseMulti(floor || floorsParam);
-  if (floorItems.length > 0) {
-    const exactFloors = floorItems
-      .filter((s) => !s.includes('+'))
-      .map(Number)
-      .filter((n) => !isNaN(n));
-    if (exactFloors.length > 0) {
-      where.floors = { in: exactFloors };
-    }
-  }
-
-  if (minStreetWidth || maxStreetWidth) {
-    where.streetWidth = {};
-    if (minStreetWidth) where.streetWidth.gte = Number(minStreetWidth);
-    if (maxStreetWidth) where.streetWidth.lte = Number(maxStreetWidth);
-  } else if (streetWidth) {
-    const streetWidthItems = parseMulti(streetWidth).map(Number).filter((n) => !isNaN(n));
-    if (streetWidthItems.length > 0) {
-      where.streetWidth = { in: streetWidthItems };
-    }
-  }
-
-  if (minArea || maxArea) {
-    where.areaSqm = {};
-    if (minArea) where.areaSqm.gte = Number(minArea);
-    if (maxArea) where.areaSqm.lte = Number(maxArea);
-  }
-  if (minPrice || maxPrice) {
-    where.price = {};
-    if (minPrice) where.price.gte = Number(minPrice);
-    if (maxPrice) where.price.lte = Number(maxPrice);
-  }
-
-  return where;
 }
 
 export function trimImagesForList<T extends { images?: string[] | null }>(p: T) {
