@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { VideoEmbed } from '@/components/VideoEmbed';
@@ -368,7 +369,7 @@ export function PropertyImageLightbox({
 
   const slideOffset = rtl ? index * 100 : -index * 100;
 
-  return (
+  return createPortal(
     <div
       ref={lightboxRef}
       className="property-lightbox"
@@ -480,6 +481,7 @@ export function PropertyImageLightbox({
                     alt={i === index ? alt : ''}
                     className="property-lightbox-image"
                     draggable={false}
+                    referrerPolicy="no-referrer"
                     loading={Math.abs(i - index) <= 1 ? 'eager' : 'lazy'}
                   />
                 </div>
@@ -494,6 +496,7 @@ export function PropertyImageLightbox({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
