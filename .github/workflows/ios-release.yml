@@ -21,11 +21,35 @@ on:
 jobs:
   build-and-deploy:
     name: Build iOS IPA & Upload to App Store Connect
-    runs-on: macos-15
+    runs-on: macos-26
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Select latest stable Xcode (26+) & verify iOS SDK
+        run: |
+          python3 -c '
+          import glob, os, plistlib, re, subprocess
+          candidates = []
+          for app in glob.glob("/Applications/Xcode*.app"):
+              if "beta" in os.path.basename(app).lower():
+                  continue
+              plist_path = os.path.join(app, "Contents", "Info.plist")
+              if not os.path.exists(plist_path):
+                  continue
+              with open(plist_path, "rb") as f:
+                  ver = plistlib.load(f).get("CFBundleShortVersionString", "0")
+              parts = tuple(int(x) for x in re.findall(r"\d+", ver))
+              candidates.append((parts, ver, app))
+          candidates.sort()
+          if candidates:
+              parts, ver, best = candidates[-1]
+              print(f"Selected Xcode {ver} at {best}")
+              subprocess.run(["sudo", "xcode-select", "-s", os.path.join(best, "Contents", "Developer")], check=True)
+          '
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E "iphoneos|iphonesimulator" || true
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
