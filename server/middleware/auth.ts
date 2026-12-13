@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { eq, or } from 'drizzle-orm';
+import { eq, or, sql } from 'drizzle-orm';
 import { db, profiles } from '../db/index.js';
 import { createSupabaseServerClient } from '../supabaseAdmin.js';
 
@@ -64,7 +64,7 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
     const userEmail = data.user.email ?? '';
     const lookupConditions = [eq(profiles.googleAuthId, data.user.id)];
     if (userEmail) {
-      lookupConditions.push(eq(profiles.email, userEmail));
+      lookupConditions.push(sql`lower(${profiles.email}) = lower(${userEmail})`);
     }
 
     let [profile] = await db
@@ -78,15 +78,39 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
         data.user.user_metadata?.full_name ??
         data.user.user_metadata?.name ??
         data.user.email.split('@')[0];
+      const metaPhone =
+        typeof data.user.user_metadata?.phone === 'string' && data.user.user_metadata.phone.trim()
+          ? data.user.user_metadata.phone.trim()
+          : null;
       const [created] = await db
         .insert(profiles)
         .values({
           email: data.user.email,
           fullName: String(metaName || 'User').trim(),
+          phone: metaPhone,
           googleAuthId: data.user.id,
         })
+        .onConflictDoNothing()
         .returning();
       profile = created;
+
+      if (!profile) {
+        const [existing] = await db
+          .select()
+          .from(profiles)
+          .where(or(eq(profiles.googleAuthId, data.user.id), sql`lower(${profiles.email}) = lower(${userEmail})`))
+          .limit(1);
+        if (existing && !existing.googleAuthId) {
+          const [updated] = await db
+            .update(profiles)
+            .set({ googleAuthId: data.user.id })
+            .where(eq(profiles.id, existing.id))
+            .returning();
+          profile = updated;
+        } else {
+          profile = existing;
+        }
+      }
     } else if (profile && !profile.googleAuthId) {
       const [updated] = await db
         .update(profiles)
@@ -128,7 +152,7 @@ export async function optionalAuth(req: AuthRequest, _res: Response, next: NextF
     const userEmail = data.user.email ?? '';
     const lookupConditions = [eq(profiles.googleAuthId, data.user.id)];
     if (userEmail) {
-      lookupConditions.push(eq(profiles.email, userEmail));
+      lookupConditions.push(sql`lower(${profiles.email}) = lower(${userEmail})`);
     }
 
     const [profile] = await db

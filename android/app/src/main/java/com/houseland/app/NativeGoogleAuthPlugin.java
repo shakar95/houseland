@@ -2,6 +2,7 @@ package com.houseland.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -46,8 +47,33 @@ public class NativeGoogleAuthPlugin extends Plugin {
         }
         String serverClientId = call.getString("serverClientId", DEFAULT_WEB_CLIENT_ID);
         GoogleSignInClient client = buildClient(serverClientId);
-        Intent signInIntent = client.getSignInIntent();
-        startActivityForResult(call, signInIntent, "handleSignInResult");
+        // Clear cached Play Services selection so the Google account chooser always opens cleanly
+        client.signOut().addOnCompleteListener(task -> {
+            Intent signInIntent = client.getSignInIntent();
+            startActivityForResult(call, signInIntent, "handleSignInResult");
+        });
+    }
+
+    @PluginMethod
+    public void openExternalUrl(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || url.trim().isEmpty()) {
+            call.reject("Missing url");
+            return;
+        }
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("Activity unavailable");
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Failed to open URL: " + e.getMessage());
+        }
     }
 
     @ActivityCallback

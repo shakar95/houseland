@@ -1371,6 +1371,7 @@ app.get('/api/analytics/dashboard', requireAuth, requireRole('ADMIN', 'STAFF'), 
 
 // ——— Profile ———
 app.get('/api/me', requireAuth, wrap(async (req: AuthRequest, res) => {
+  res.set('Cache-Control', 'no-store');
   const [profile] = await db.select().from(profiles).where(eq(profiles.id, req.userId as string));
   if (!profile) {
     res.json(null);
@@ -1426,6 +1427,22 @@ app.put('/api/me/profile', requireAuth, wrap(async (req: AuthRequest, res) => {
   if (!updated) {
     res.status(404).json({ error: 'Profile not found' });
     return;
+  }
+
+  // Sync name & phone into Supabase Auth user_metadata so profile stays hydrated across devices
+  if (updated.googleAuthId) {
+    try {
+      const admin = createSupabaseAdmin();
+      await admin.auth.admin.updateUserById(updated.googleAuthId, {
+        user_metadata: {
+          full_name: updated.fullName,
+          phone: updated.phone ?? undefined,
+          profile_completed: Boolean(updated.phone?.trim()),
+        },
+      });
+    } catch (err) {
+      console.warn('[Profile] Supabase user_metadata sync warning:', err);
+    }
   }
 
   // Sync personal account into Customer Contacts (CRM) and attach to any submitted properties

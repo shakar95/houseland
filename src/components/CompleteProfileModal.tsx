@@ -4,6 +4,7 @@ import { Phone, User, LogOut, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { signOut } from '@/lib/supabase';
+import type { Profile } from '@/types';
 
 export function CompleteProfileModal({
   forceOpen,
@@ -12,7 +13,7 @@ export function CompleteProfileModal({
   forceOpen?: boolean;
   onClose?: () => void;
 }) {
-  const { profile, refreshProfile } = useAuth();
+  const { profile, refreshProfile, setProfileState } = useAuth();
   const isMandatory = Boolean(profile?.needsProfileCompletion);
   const open = Boolean(profile && (isMandatory || forceOpen));
 
@@ -48,11 +49,14 @@ export function CompleteProfileModal({
 
     setSaving(true);
     try {
-      await api.put('/api/me/profile', {
+      const updated = await api.put<Profile>('/api/me/profile', {
         fullName: trimmedName,
         phone: trimmedPhone,
       });
-      await refreshProfile();
+      if (updated) {
+        setProfileState(updated);
+      }
+      void refreshProfile();
       onClose?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'هەڵەیەک ڕوویدا، دووبارە هەوڵبدەرەوە.');

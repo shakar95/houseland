@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
-import { api, clearAuthTokenCache } from '@/lib/api';
+import { api, clearApiCache, clearAuthTokenCache } from '@/lib/api';
 import { setCachedAuthToken } from '@/lib/authTokenCache';
 import type { Profile } from '@/types';
 
@@ -8,12 +8,14 @@ interface AuthContextValue {
   profile: Profile | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
+  setProfileState: (next: Profile | null) => void;
 }
 
 const AuthContext = createContext<AuthContextValue>({
   profile: null,
   loading: true,
   refreshProfile: async () => {},
+  setProfileState: () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -22,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     try {
+      clearApiCache('/api/me');
       const me = await api.get<Profile>('/api/me');
       setProfile(me);
     } catch {
@@ -58,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshProfile]);
 
   return (
-    <AuthContext.Provider value={{ profile, loading, refreshProfile }}>
+    <AuthContext.Provider value={{ profile, loading, refreshProfile, setProfileState: setProfile }}>
       {children}
     </AuthContext.Provider>
   );

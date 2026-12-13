@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { User, Lock, LogIn, Wrench } from 'lucide-react';
-import { signInWithApple, signInWithGoogle, signInWithPassword } from '@/lib/supabase';
+import { getAccessToken, signInWithApple, signInWithGoogle, signInWithPassword } from '@/lib/supabase';
 import { getAuthErrorKey, getAuthErrorRaw } from '@/lib/authErrors';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -129,12 +129,35 @@ export function LoginPage() {
       </div>
 
       <div className="space-y-2.5">
-        <button type="button" onClick={() => signInWithGoogle()} className="btn-outline-gold w-full">
+        <button
+          type="button"
+          onClick={async () => {
+            setError('');
+            try {
+              await signInWithGoogle();
+              const token = await getAccessToken();
+              if (token) {
+                await refreshProfile();
+                navigate('/');
+              }
+            } catch (err) {
+              setError(getAuthErrorRaw(err));
+            }
+          }}
+          className="btn-outline-gold w-full"
+        >
           {t.submit.continueGoogle}
         </button>
         <button
           type="button"
-          onClick={() => signInWithApple()}
+          onClick={async () => {
+            setError('');
+            try {
+              await signInWithApple();
+            } catch (err) {
+              setError(getAuthErrorRaw(err));
+            }
+          }}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-black px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-neutral-900 active:scale-[0.98]"
         >
           <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">

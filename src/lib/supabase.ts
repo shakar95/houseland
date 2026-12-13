@@ -9,9 +9,18 @@ interface NativeGoogleAuthPlugin {
     displayName?: string;
   }>;
   signOut(): Promise<void>;
+  openExternalUrl(options: { url: string }): Promise<void>;
 }
 
 const NativeGoogleAuth = registerPlugin<NativeGoogleAuthPlugin>('NativeGoogleAuth');
+
+async function openNativeOAuthUrl(url: string) {
+  if (Capacitor.getPlatform() === 'android') {
+    await NativeGoogleAuth.openExternalUrl({ url });
+    return;
+  }
+  window.open(url, '_system');
+}
 
 // Google Cloud Project 93973793216:
 // - Web Client ID (used as serverClientId to mint ID token for Supabase GoTrue)
@@ -78,7 +87,7 @@ export async function signInWithGoogle() {
     });
     if (error) throw error;
     if (data?.url) {
-      window.open(data.url, '_system');
+      await openNativeOAuthUrl(data.url);
     }
     return;
   }
@@ -103,7 +112,7 @@ export async function signInWithApple() {
     });
     if (error) throw error;
     if (data?.url) {
-      window.open(data.url, '_system');
+      await openNativeOAuthUrl(data.url);
     }
     return;
   }
