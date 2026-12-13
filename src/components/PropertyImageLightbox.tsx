@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { VideoEmbed } from '@/components/VideoEmbed';
+import { useDeviceRtl } from '@/lib/deviceDirection';
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
@@ -30,7 +31,8 @@ export function PropertyImageLightbox({
   onClose,
   onIndexChange,
 }: Props) {
-  const { rtl, t, formatNum } = useLanguage();
+  const { t, formatNum } = useLanguage();
+  const galleryRtl = useDeviceRtl();
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const lightboxRef = useRef<HTMLDivElement>(null);
@@ -44,8 +46,8 @@ export function PropertyImageLightbox({
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
   const lastZoomToggleTimeRef = useRef(0);
 
-  const PrevIcon = rtl ? ChevronRight : ChevronLeft;
-  const NextIcon = rtl ? ChevronLeft : ChevronRight;
+  const PrevIcon = galleryRtl ? ChevronRight : ChevronLeft;
+  const NextIcon = galleryRtl ? ChevronLeft : ChevronRight;
   const multi = slides.length > 1;
   const isCurrentImage = slides[index]?.type === 'image';
 
@@ -72,20 +74,20 @@ export function PropertyImageLightbox({
   useEffect(() => {
     if (trackRef.current && scale <= 1) {
       trackRef.current.style.transition = 'transform 0.32s cubic-bezier(0.25, 0.9, 0.3, 1)';
-      const offset = rtl ? index * 100 : -index * 100;
+      const offset = galleryRtl ? index * 100 : -index * 100;
       trackRef.current.style.transform = `translate3d(${offset}%, 0, 0)`;
     }
-  }, [index, rtl, scale]);
+  }, [index, galleryRtl, scale]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight') {
-        const forward = rtl ? -1 : 1;
+        const forward = galleryRtl ? -1 : 1;
         onIndexChange(((index + forward % slides.length) + slides.length) % slides.length);
       }
       if (e.key === 'ArrowLeft') {
-        const forward = rtl ? 1 : -1;
+        const forward = galleryRtl ? 1 : -1;
         onIndexChange(((index + forward % slides.length) + slides.length) % slides.length);
       }
     };
@@ -96,7 +98,7 @@ export function PropertyImageLightbox({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKey);
     };
-  }, [index, slides.length, onClose, onIndexChange, rtl]);
+  }, [index, slides.length, onClose, onIndexChange, galleryRtl]);
 
   const zoomBy = (delta: number) => {
     if (!isCurrentImage) return;
@@ -242,9 +244,9 @@ export function PropertyImageLightbox({
         // Horizontal Swipe between slides
         if (gestureModeRef.current === 'horizontal' && trackRef.current && multi) {
           trackRef.current.style.transition = 'none';
-          const baseOffset = rtl ? index * 100 : -index * 100;
-          const isAtStart = index === 0 && (rtl ? dx < 0 : dx > 0);
-          const isAtEnd = index === slides.length - 1 && (rtl ? dx > 0 : dx < 0);
+          const baseOffset = galleryRtl ? index * 100 : -index * 100;
+          const isAtStart = index === 0 && (galleryRtl ? dx < 0 : dx > 0);
+          const isAtEnd = index === slides.length - 1 && (galleryRtl ? dx > 0 : dx < 0);
           const effectiveDx = isAtStart || isAtEnd ? dx * 0.25 : dx;
           trackRef.current.style.transform = `translate3d(calc(${baseOffset}% + ${effectiveDx}px), 0, 0)`;
         }
@@ -324,14 +326,14 @@ export function PropertyImageLightbox({
       const isDistance = Math.abs(dx) > 42;
 
       if (isFlick || isDistance) {
-        const forward = rtl ? dx > 0 : dx < 0;
+        const forward = galleryRtl ? dx > 0 : dx < 0;
         const nextIndex = forward ? index + 1 : index - 1;
         if (nextIndex >= 0 && nextIndex < slides.length) {
           goTo(nextIndex);
           return;
         }
       }
-      const baseOffset = rtl ? index * 100 : -index * 100;
+      const baseOffset = galleryRtl ? index * 100 : -index * 100;
       trackRef.current.style.transform = `translate3d(${baseOffset}%, 0, 0)`;
     }
   };
@@ -352,7 +354,7 @@ export function PropertyImageLightbox({
 
     if (trackRef.current && scale <= 1) {
       trackRef.current.style.transition = 'transform 0.32s cubic-bezier(0.25, 0.9, 0.3, 1)';
-      const baseOffset = rtl ? index * 100 : -index * 100;
+      const baseOffset = galleryRtl ? index * 100 : -index * 100;
       trackRef.current.style.transform = `translate3d(${baseOffset}%, 0, 0)`;
     }
   };
@@ -367,11 +369,12 @@ export function PropertyImageLightbox({
     zoomBy(e.deltaY < 0 ? 0.2 : -0.2);
   };
 
-  const slideOffset = rtl ? index * 100 : -index * 100;
+  const slideOffset = galleryRtl ? index * 100 : -index * 100;
 
   return createPortal(
     <div
       ref={lightboxRef}
+      dir={galleryRtl ? 'rtl' : 'ltr'}
       className="property-lightbox"
       role="dialog"
       aria-modal="true"

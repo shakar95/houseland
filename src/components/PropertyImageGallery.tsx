@@ -6,6 +6,7 @@ import { VideoEmbed } from '@/components/VideoEmbed';
 import { PropertyImageLightbox } from '@/components/PropertyImageLightbox';
 import { prefetchPropertyVideo } from '@/lib/videoPrefetch';
 import { resolveThumbnailUrl, isRealVideoUrl } from '@/lib/media';
+import { useDeviceRtl } from '@/lib/deviceDirection';
 
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200';
@@ -65,7 +66,8 @@ function buildSlides(images: string[], videoUrl?: string | null, imageCount?: nu
 }
 
 export function PropertyImageGallery({ images, videoUrl, imageCount, alt, className }: Props) {
-  const { rtl, t, formatNum, tr } = useLanguage();
+  const { t, formatNum, tr } = useLanguage();
+  const galleryRtl = useDeviceRtl();
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -88,8 +90,8 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
   // Track which slides have been loaded to prevent fetching all images at once
   const [loadedSlides, setLoadedSlides] = useState<Set<number>>(() => new Set([0, 1]));
 
-  const PrevIcon = rtl ? ChevronRight : ChevronLeft;
-  const NextIcon = rtl ? ChevronLeft : ChevronRight;
+  const PrevIcon = galleryRtl ? ChevronRight : ChevronLeft;
+  const NextIcon = galleryRtl ? ChevronLeft : ChevronRight;
 
   const videoSlideIndex = useMemo(
     () => slides.findIndex((s) => s.type === 'video'),
@@ -186,10 +188,10 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
   useEffect(() => {
     if (trackRef.current) {
       trackRef.current.style.transition = 'transform 0.32s cubic-bezier(0.25, 0.9, 0.3, 1)';
-      const offset = rtl ? index * 100 : -index * 100;
+      const offset = galleryRtl ? index * 100 : -index * 100;
       trackRef.current.style.transform = `translate3d(${offset}%, 0, 0)`;
     }
-  }, [index, rtl]);
+  }, [index, galleryRtl]);
 
   const goTo = useCallback(
     (next: number) => {
@@ -235,9 +237,9 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
 
     if (isSwipingRef.current === true && multi) {
       trackRef.current.style.transition = 'none';
-      const baseOffset = rtl ? index * 100 : -index * 100;
-      const isAtStart = index === 0 && (rtl ? dx < 0 : dx > 0);
-      const isAtEnd = index === slides.length - 1 && (rtl ? dx > 0 : dx < 0);
+      const baseOffset = galleryRtl ? index * 100 : -index * 100;
+      const isAtStart = index === 0 && (galleryRtl ? dx < 0 : dx > 0);
+      const isAtEnd = index === slides.length - 1 && (galleryRtl ? dx > 0 : dx < 0);
       const effectiveDx = isAtStart || isAtEnd ? dx * 0.25 : dx;
       trackRef.current.style.transform = `translate3d(calc(${baseOffset}% + ${effectiveDx}px), 0, 0)`;
     }
@@ -263,14 +265,14 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
       const isDistance = Math.abs(dx) > 48;
 
       if (isFlick || isDistance) {
-        const forward = rtl ? dx > 0 : dx < 0;
+        const forward = galleryRtl ? dx > 0 : dx < 0;
         const nextIndex = forward ? index + 1 : index - 1;
         if (nextIndex >= 0 && nextIndex < slides.length) {
           goTo(nextIndex);
           return;
         }
       }
-      const baseOffset = rtl ? index * 100 : -index * 100;
+      const baseOffset = galleryRtl ? index * 100 : -index * 100;
       trackRef.current.style.transform = `translate3d(${baseOffset}%, 0, 0)`;
       return;
     }
@@ -287,7 +289,7 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
     touchStartRef.current = null;
     isSwipingRef.current = null;
     trackRef.current.style.transition = 'transform 0.32s cubic-bezier(0.25, 0.9, 0.3, 1)';
-    const baseOffset = rtl ? index * 100 : -index * 100;
+    const baseOffset = galleryRtl ? index * 100 : -index * 100;
     trackRef.current.style.transform = `translate3d(${baseOffset}%, 0, 0)`;
   };
 
@@ -300,11 +302,14 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
   };
 
   const activeIsReel = slides[index]?.type === 'video';
-  const slideOffset = rtl ? index * 100 : -index * 100;
+  const slideOffset = galleryRtl ? index * 100 : -index * 100;
 
   return (
     <>
-      <div className={['property-gallery', className].filter(Boolean).join(' ')}>
+      <div
+        dir={galleryRtl ? 'rtl' : 'ltr'}
+        className={['property-gallery', className].filter(Boolean).join(' ')}
+      >
         <div
           className={`property-gallery-viewport${activeIsReel ? ' property-gallery-viewport--reel' : ''}`}
           onTouchStart={onTouchStart}
