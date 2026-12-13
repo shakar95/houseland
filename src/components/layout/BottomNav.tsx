@@ -6,7 +6,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { SignInModal } from '@/components/SignInModal';
 
 export function BottomNav() {
-  const { t } = useLanguage();
+  const { t, tr } = useLanguage();
   const { profile } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -50,7 +50,7 @@ export function BottomNav() {
   };
 
   return (
-    <nav className="bottom-nav" aria-label="Main">
+    <nav className="bottom-nav" aria-label={tr('سەرەکی', 'الرئيسية', 'Main')}>
       {tabs.map(({ to, label, icon: Icon, end, highlight }) => {
         const active = end ? location.pathname === '/' : location.pathname.startsWith(to) && to !== '/';
 

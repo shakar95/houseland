@@ -24,17 +24,30 @@ import {
 } from 'lucide-react';
 import { api, clearApiCache } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { StaffAvatar } from '@/components/StaffAvatar';
 import { uploadStaffAvatar } from '@/lib/uploadPropertyImages';
 import type { Staff } from '@/types';
 
 const DEFAULT_POSITION = 'تیمی فرۆشتن';
 
-const POSITION_OPTIONS = [
-  { value: 'تیمی فرۆشتن', label: 'تیمی فرۆشتن' },
-  { value: 'ئەدمین', label: 'ئەدمین' },
-  { value: 'سوپەر ئەدمین', label: 'سوپەر ئەدمین' },
-] as const;
+function getPositionLabel(
+  pos: string,
+  tr: (ku: string, ar: string, en: string) => string,
+): string {
+  switch (pos) {
+    case 'تیمی فرۆشتن':
+      return tr('تیمی فرۆشتن', 'فريق المبيعات', 'Sales Team');
+    case 'ئەدمین':
+      return tr('ئەدمین', 'مشرف', 'Admin');
+    case 'سوپەر ئەدمین':
+      return tr('سوپەر ئەدمین', 'سوبر أدمن', 'Super Admin');
+    default:
+      return pos;
+  }
+}
+
+const POSITION_VALUES = ['تیمی فرۆشتن', 'ئەدمین', 'سوپەر ئەدمین'] as const;
 
 const blankForm = {
   name: '',
@@ -58,6 +71,7 @@ function AvatarPicker({
   onChange: (url: string) => void;
   disabled?: boolean;
 }) {
+  const { tr } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
@@ -72,7 +86,7 @@ function AvatarPicker({
       const url = await uploadStaffAvatar(file);
       onChange(url);
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'ئەپلۆدی وێنە سەرکەوتوو نەبوو');
+      setUploadError(err instanceof Error ? err.message : tr('ئەپلۆدی وێنە سەرکەوتوو نەبوو', 'فشل رفع الصورة', 'Image upload failed'));
     } finally {
       setUploading(false);
     }
@@ -82,12 +96,12 @@ function AvatarPicker({
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
         <div className="relative">
-          <StaffAvatar src={photoUrl || null} name={name || 'ئەندام'} size="lg" />
+          <StaffAvatar src={photoUrl || null} name={name || tr('ئەندام', 'عضو', 'Member')} size="lg" />
           <button
             type="button"
             disabled={disabled || uploading}
             onClick={() => inputRef.current?.click()}
-            title="هەڵبژاردنی وێنەی پرۆفایل"
+            title={tr('هەڵبژاردنی وێنەی پرۆفایل', 'اختيار صورة الملف الشخصي', 'Choose profile photo')}
             className="absolute -bottom-1 -end-1 flex h-7 w-7 items-center justify-center rounded-full border border-royal-900 bg-gold-500 text-royal-950 shadow-md transition hover:bg-gold-400 disabled:opacity-50"
           >
             {uploading ? (
@@ -114,7 +128,7 @@ function AvatarPicker({
               className="inline-flex items-center gap-1.5 rounded-xl border border-gold-500/35 bg-gold-500/10 px-3 py-1.5 text-xs font-semibold text-gold-300 transition hover:bg-gold-500/20 disabled:opacity-50"
             >
               <Camera className="h-3.5 w-3.5" />
-              {uploading ? 'ئەپلۆدکردن...' : 'هەڵبژاردنی وێنە'}
+              {uploading ? tr('ئەپلۆدکردن...', 'جاري الرفع...', 'Uploading...') : tr('هەڵبژاردنی وێنە', 'اختر صورة', 'Choose Photo')}
             </button>
             {photoUrl && (
               <button
@@ -124,14 +138,14 @@ function AvatarPicker({
                 className="inline-flex items-center gap-1 rounded-xl border border-royal-700 px-2.5 py-1.5 text-xs font-semibold text-royal-300 transition hover:border-red-500/40 hover:text-red-300"
               >
                 <X className="h-3 w-3" />
-                لابردن (دیفۆڵت)
+                {tr('لابردن (دیفۆڵت)', 'إزالة (افتراضي)', 'Remove (default)')}
               </button>
             )}
           </div>
           <input
             type="url"
             className="input-luxury text-xs py-1.5 dir-ltr"
-            placeholder="یان لینکی وێنە (بەتاڵ = کۆنتاکت پێرسن بە دیفۆڵت)"
+            placeholder={tr('یان لینکی وێنە (بەتاڵ = کۆنتاکت پێرسن بە دیفۆڵت)', 'أو رابط الصورة (فارغ = أيقونة افتراضية)', 'Or image URL (blank = default contact icon)')}
             value={photoUrl}
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled || uploading}
@@ -183,6 +197,7 @@ function SalesMemberCard({
   onChangePassword: (id: string, password: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
+  const { tr } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
   const [newPassword, setNewPassword] = useState('');
@@ -221,7 +236,7 @@ function SalesMemberCard({
       await onSave(member.id, form);
       setEditing(false);
     } catch (err) {
-      setEditError(err instanceof Error ? err.message : 'پاشەکەوتکردن سەرکەوتوو نەبوو');
+      setEditError(err instanceof Error ? err.message : tr('پاشەکەوتکردن سەرکەوتوو نەبوو', 'فشل الحفظ', 'Save failed'));
     } finally {
       setSaving(false);
     }
@@ -244,7 +259,7 @@ function SalesMemberCard({
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword.length < 6) {
-      setPwStatus({ type: 'err', msg: 'پاسوۆرد دەبێت لانیکەم ٦ پیت یان ژمارە بێت' });
+      setPwStatus({ type: 'err', msg: tr('پاسوۆرد دەبێت لانیکەم ٦ پیت یان ژمارە بێت', 'يجب أن تتكون كلمة المرور من 6 أحرف أو أرقام على الأقل', 'Password must be at least 6 characters') });
       return;
     }
     setPwSaving(true);
@@ -252,7 +267,7 @@ function SalesMemberCard({
     try {
       await onChangePassword(member.id, newPassword);
       setNewPassword('');
-      setPwStatus({ type: 'ok', msg: 'پاسوۆرد بە سەرکەوتوویی گۆڕدرا' });
+      setPwStatus({ type: 'ok', msg: tr('پاسوۆرد بە سەرکەوتوویی گۆڕدرا', 'تم تغيير كلمة المرور بنجاح', 'Password changed successfully') });
       setTimeout(() => {
         setPwOpen(false);
         setPwStatus(null);
@@ -260,7 +275,7 @@ function SalesMemberCard({
     } catch (err) {
       setPwStatus({
         type: 'err',
-        msg: err instanceof Error ? err.message : 'گۆڕینی پاسوۆرد سەرکەوتوو نەبوو',
+        msg: err instanceof Error ? err.message : tr('گۆڕینی پاسوۆرد سەرکەوتوو نەبوو', 'فشل تغيير كلمة المرور', 'Password change failed'),
       });
     } finally {
       setPwSaving(false);
@@ -303,14 +318,14 @@ function SalesMemberCard({
             <span className="rounded-md bg-royal-900 px-1.5 py-0.5 font-mono text-[10px] text-gold-300 border border-royal-700/70">
               #{index + 1}
             </span>
-            <span>ڕاکێشە بۆ گۆڕینی شوێن</span>
+            <span>{tr('ڕاکێشە بۆ گۆڕینی شوێن', 'اسحب لإعادة الترتيب', 'Drag to reorder')}</span>
           </div>
           <div className="flex items-center gap-1">
             <button
               type="button"
               disabled={index === 0}
               onClick={() => onMove(-1)}
-              title="بەرەو پێشەوە"
+              title={tr('بەرەو پێشەوە', 'تحريك للأعلى', 'Move up')}
               className="flex h-6 w-6 items-center justify-center rounded-lg border border-royal-800 bg-royal-900/70 text-royal-300 hover:border-gold-500/40 hover:text-gold-300 disabled:opacity-30 transition"
             >
               <ArrowUp className="h-3.5 w-3.5" />
@@ -319,7 +334,7 @@ function SalesMemberCard({
               type="button"
               disabled={index === total - 1}
               onClick={() => onMove(1)}
-              title="بەرەو دواوە"
+              title={tr('بەرەو دواوە', 'تحريك للأسفل', 'Move down')}
               className="flex h-6 w-6 items-center justify-center rounded-lg border border-royal-800 bg-royal-900/70 text-royal-300 hover:border-gold-500/40 hover:text-gold-300 disabled:opacity-30 transition"
             >
               <ArrowDown className="h-3.5 w-3.5" />
@@ -339,17 +354,17 @@ function SalesMemberCard({
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-royal-300">ناوی تەواو *</label>
+                <label className="mb-1 block text-[11px] font-semibold text-royal-300">{tr('ناوی تەواو *', 'الاسم الكامل *', 'Full Name *')}</label>
                 <input
                   className="input-luxury text-sm"
-                  placeholder="ناوی تەواو *"
+                  placeholder={tr('ناوی تەواو *', 'الاسم الكامل *', 'Full Name *')}
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-royal-300">یوسەرنەیم *</label>
+                <label className="mb-1 block text-[11px] font-semibold text-royal-300">{tr('یوسەرنەیم *', 'اسم المستخدم *', 'Username *')}</label>
                 <input
                   className="input-luxury text-sm dir-ltr"
                   placeholder="karwan"
@@ -360,7 +375,7 @@ function SalesMemberCard({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-royal-300">ژمارە تەلەفۆن *</label>
+                <label className="mb-1 block text-[11px] font-semibold text-royal-300">{tr('ژمارە تەلەفۆن *', 'رقم الهاتف *', 'Phone Number *')}</label>
                 <input
                   className="input-luxury text-sm dir-ltr"
                   placeholder="07701234567"
@@ -370,19 +385,19 @@ function SalesMemberCard({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-royal-300">پلە و دەسەڵات</label>
+                <label className="mb-1 block text-[11px] font-semibold text-royal-300">{tr('پلە و دەسەڵات', 'الدور والصلاحية', 'Role & Position')}</label>
                 <select
                   className="input-luxury text-sm"
                   value={form.position}
                   onChange={(e) => setForm({ ...form, position: e.target.value })}
                 >
-                  {POSITION_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
+                  {POSITION_VALUES.map((val) => (
+                    <option key={val} value={val}>
+                      {getPositionLabel(val, tr)}
                     </option>
                   ))}
-                  {!POSITION_OPTIONS.some((o) => o.value === form.position) && (
-                    <option value={form.position}>{form.position}</option>
+                  {!POSITION_VALUES.some((o) => o === form.position) && (
+                    <option value={form.position}>{getPositionLabel(form.position, tr)}</option>
                   )}
                 </select>
               </div>
@@ -394,7 +409,7 @@ function SalesMemberCard({
                 onChange={(e) => setForm({ ...form, showOnProperties: e.target.checked })}
                 className="h-4 w-4 rounded border-royal-700 bg-royal-900 text-gold-500 focus:ring-gold-500 cursor-pointer"
               />
-              <span>ژمارەکەی لەسەر موڵکەکان دەربکەوێت بۆ پەیوەندیکردن</span>
+              <span>{tr('ژمارەکەی لەسەر موڵکەکان دەربکەوێت بۆ پەیوەندیکردن', 'إظهار الرقم على العقارات للاتصال', 'Show phone number on properties for contact')}</span>
             </label>
             {editError && (
               <p className="rounded-xl bg-red-500/15 px-3 py-2 text-xs text-red-300">{editError}</p>
@@ -409,21 +424,21 @@ function SalesMemberCard({
                 <p className="text-base font-bold text-white leading-tight">{member.name}</p>
                 <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
                   <ShieldCheck className="h-3 w-3" />
-                  بڵاوکردنەوەی ڕاستەوخۆ
+                  {tr('بڵاوکردنەوەی ڕاستەوخۆ', 'نشر مباشر', 'Direct Publish')}
                 </span>
                 {member.showOnProperties !== false ? (
                   <span className="inline-flex items-center gap-1 rounded-full border border-gold-500/30 bg-gold-500/10 px-2 py-0.5 text-[10px] font-semibold text-gold-300">
                     <Phone className="h-2.5 w-2.5" />
-                    لەسەر موڵکەکان دەردەکەوێت
+                    {tr('لەسەر موڵکەکان دەردەکەوێت', 'يظهر على العقارات', 'Shown on properties')}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-full border border-royal-700 bg-royal-900/70 px-2 py-0.5 text-[10px] font-semibold text-royal-400">
-                    لەسەر موڵکەکان شاراوەیە
+                    {tr('لەسەر موڵکەکان شاراوەیە', 'مخفي على العقارات', 'Hidden on properties')}
                   </span>
                 )}
               </div>
 
-              <p className="text-xs font-medium text-gold-400/90 mt-0.5">{member.position}</p>
+              <p className="text-xs font-medium text-gold-400/90 mt-0.5">{getPositionLabel(member.position, tr)}</p>
 
               {/* Username & Phone */}
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -431,7 +446,7 @@ function SalesMemberCard({
                   <button
                     type="button"
                     onClick={copyUsername}
-                    title="کۆپیکردنی یوسەرنەیم"
+                    title={tr('کۆپیکردنی یوسەرنەیم', 'نسخ اسم المستخدم', 'Copy username')}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-royal-700/80 bg-royal-900/70 px-2.5 py-1 text-xs font-mono text-royal-200 hover:border-gold-500/40 hover:text-gold-300 transition dir-ltr"
                   >
                     <AtSign className="h-3 w-3 text-gold-400" />
@@ -467,7 +482,7 @@ function SalesMemberCard({
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-bold text-gold-300">
                 <KeyRound className="h-3.5 w-3.5" />
-                گۆڕینی پاسوۆردی {member.name}
+                {tr(`گۆڕینی پاسوۆردی ${member.name}`, `تغيير كلمة مرور ${member.name}`, `Change password for ${member.name}`)}
               </span>
               <button
                 type="button"
@@ -489,7 +504,7 @@ function SalesMemberCard({
                   required
                   minLength={6}
                   autoComplete="new-password"
-                  placeholder="پاسوۆردی نوێ (لانیکەم ٦ پیت)..."
+                  placeholder={tr('پاسوۆردی نوێ (لانیکەم ٦ پیت)...', 'كلمة المرور الجديدة (6 أحرف على الأقل)...', 'New password (min 6 chars)...')}
                   className="input-luxury text-xs py-2 !pe-9 dir-ltr"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -508,7 +523,7 @@ function SalesMemberCard({
                 className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gold-500 px-3.5 py-2 text-xs font-bold text-royal-950 hover:bg-gold-400 transition disabled:opacity-50"
               >
                 <Check className="h-3.5 w-3.5" />
-                {pwSaving ? '...' : 'پاشەکەوت'}
+                {pwSaving ? '...' : tr('پاشەکەوت', 'حفظ', 'Save')}
               </button>
             </div>
 
@@ -535,7 +550,7 @@ function SalesMemberCard({
               className="inline-flex items-center gap-1 rounded-xl border border-royal-700 px-3 py-1.5 text-xs font-semibold text-royal-300 hover:text-white transition"
             >
               <X className="h-3.5 w-3.5" />
-              داخستن
+              {tr('داخستن', 'إغلاق', 'Close')}
             </button>
             <button
               type="button"
@@ -544,25 +559,25 @@ function SalesMemberCard({
               className="inline-flex items-center gap-1 rounded-xl bg-gold-500 px-4 py-1.5 text-xs font-bold text-royal-950 hover:bg-gold-400 transition disabled:opacity-50"
             >
               <Check className="h-3.5 w-3.5" />
-              {saving ? 'تۆمارکردن...' : 'پاشەکەوتکردن'}
+              {saving ? tr('تۆمارکردن...', 'جاري الحفظ...', 'Saving...') : tr('پاشەکەوتکردن', 'حفظ', 'Save')}
             </button>
           </>
         ) : confirmDel ? (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-red-400">دڵنیایت لە لابردنی؟</span>
+            <span className="text-xs text-red-400">{tr('دڵنیایت لە لابردنی؟', 'هل أنت متأكد من الحذف؟', 'Are you sure you want to remove?')}</span>
             <button
               type="button"
               onClick={() => onDelete(member.id)}
               className="rounded-xl bg-red-500/20 border border-red-500/40 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-500/30 transition"
             >
-              بەڵێ، بیسڕەوە
+              {tr('بەڵێ، بیسڕەوە', 'نعم، احذف', 'Yes, Delete')}
             </button>
             <button
               type="button"
               onClick={() => setConfirmDel(false)}
               className="rounded-xl border border-royal-700 px-3 py-1.5 text-xs font-semibold text-royal-300 hover:text-white transition"
             >
-              نەخێر
+              {tr('نەخێر', 'لا', 'No')}
             </button>
           </div>
         ) : (
@@ -573,7 +588,7 @@ function SalesMemberCard({
               className="inline-flex items-center gap-1 rounded-xl border border-red-500/20 px-3 py-1.5 text-xs font-semibold text-red-400 hover:text-red-300 hover:border-red-400/40 transition"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              سڕینەوە
+              {tr('سڕینەوە', 'حذف', 'Delete')}
             </button>
             <button
               type="button"
@@ -588,7 +603,7 @@ function SalesMemberCard({
               }`}
             >
               <KeyRound className="h-3.5 w-3.5 text-gold-400" />
-              گۆڕینی پاسوۆرد
+              {tr('گۆڕینی پاسوۆرد', 'تغيير كلمة المرور', 'Change Password')}
             </button>
             <button
               type="button"
@@ -599,7 +614,7 @@ function SalesMemberCard({
               className="inline-flex items-center gap-1 rounded-xl bg-royal-800 border border-royal-700 px-3.5 py-1.5 text-xs font-semibold text-royal-200 hover:text-white hover:border-gold-500/40 transition"
             >
               <Pencil className="h-3.5 w-3.5 text-gold-400" />
-              گۆڕین
+              {tr('گۆڕین', 'تعديل', 'Edit')}
             </button>
           </>
         )}
@@ -610,6 +625,7 @@ function SalesMemberCard({
 
 /* ─── Add-New Sales Member Form ─────────────────────────────────────── */
 function AddSalesMemberForm({ onAdded }: { onAdded: () => Promise<void> }) {
+  const { tr } = useLanguage();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(blankForm);
   const [showPw, setShowPw] = useState(false);
@@ -635,7 +651,7 @@ function AddSalesMemberForm({ onAdded }: { onAdded: () => Promise<void> }) {
       setOpen(false);
       await onAdded();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'زیادکردن سەرکەوتوو نەبوو');
+      setError(err instanceof Error ? err.message : tr('زیادکردن سەرکەوتوو نەبوو', 'فشلت الإضافة', 'Failed to add member'));
     } finally {
       setSaving(false);
     }
@@ -653,7 +669,7 @@ function AddSalesMemberForm({ onAdded }: { onAdded: () => Promise<void> }) {
       >
         <span className="flex items-center gap-2 text-gold-400">
           <Plus className="h-4 w-4" />
-          زیادکردنی کەسی نوێ بۆ تیمی فرۆشتن
+          {tr('زیادکردنی کەسی نوێ بۆ تیمی فرۆشتن', 'إضافة عضو جديد لفريق المبيعات', 'Add New Member to Sales Team')}
         </span>
         {open ? (
           <ChevronUp className="h-4 w-4 text-royal-400" />
@@ -667,10 +683,14 @@ function AddSalesMemberForm({ onAdded }: { onAdded: () => Promise<void> }) {
           {/* Profile picture picker */}
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-royal-300">
-              وێنەی پرۆفایل (ئارەزوومەندانە — ئەگەر بەتاڵ بێت کۆنتاکت پێرسن دادەنرێت)
+              {tr(
+                'وێنەی پرۆفایل (ئارەزوومەندانە — ئەگەر بەتاڵ بێت کۆنتاکت پێرسن دادەنرێت)',
+                'صورة الملف الشخصي (اختياري — أيقونة افتراضية إذا تركت فارغة)',
+                'Profile photo (optional — default contact icon used if empty)',
+              )}
             </label>
             <AvatarPicker
-              name={form.name || 'ئەندامی نوێ'}
+              name={form.name || tr('ئەندامی نوێ', 'عضو جديد', 'New Member')}
               photoUrl={form.photoUrl}
               onChange={(url) => setForm((f) => ({ ...f, photoUrl: url }))}
               disabled={saving}
@@ -679,10 +699,10 @@ function AddSalesMemberForm({ onAdded }: { onAdded: () => Promise<void> }) {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-royal-300">ناوی تەواو *</label>
+              <label className="mb-1 block text-xs font-semibold text-royal-300">{tr('ناوی تەواو *', 'الاسم الكامل *', 'Full Name *')}</label>
               <input
                 className="input-luxury text-sm"
-                placeholder="بۆ نموونە: کاروان"
+                placeholder={tr('بۆ نموونە: کاروان', 'مثال: كاروان', 'e.g. Karwan')}
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -690,7 +710,7 @@ function AddSalesMemberForm({ onAdded }: { onAdded: () => Promise<void> }) {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-royal-300">ژمارە تەلەفۆن *</label>
+              <label className="mb-1 block text-xs font-semibold text-royal-300">{tr('ژمارە تەلەفۆن *', 'رقم الهاتف *', 'Phone Number *')}</label>
               <input
                 className="input-luxury text-sm dir-ltr"
                 placeholder="07701234567"
@@ -701,7 +721,7 @@ function AddSalesMemberForm({ onAdded }: { onAdded: () => Promise<void> }) {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-royal-300">یوسەرنەیم *</label>
+              <label className="mb-1 block text-xs font-semibold text-royal-300">{tr('یوسەرنەیم *', 'اسم المستخدم *', 'Username *')}</label>
               <input
                 className="input-luxury text-sm dir-ltr"
                 placeholder="karwan"
@@ -714,12 +734,12 @@ function AddSalesMemberForm({ onAdded }: { onAdded: () => Promise<void> }) {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-royal-300">پاسوۆرد *</label>
+              <label className="mb-1 block text-xs font-semibold text-royal-300">{tr('پاسوۆرد *', 'كلمة المرور *', 'Password *')}</label>
               <div className="relative">
                 <input
                   type={showPw ? 'text' : 'password'}
                   className="input-luxury text-sm !pe-10 dir-ltr"
-                  placeholder="لانیکەم ٦ پیت یان ژمارە"
+                  placeholder={tr('لانیکەم ٦ پیت یان ژمارە', '6 أحرف أو أرقام على الأقل', 'At least 6 characters')}
                   required
                   minLength={6}
                   autoComplete="new-password"
@@ -737,15 +757,15 @@ function AddSalesMemberForm({ onAdded }: { onAdded: () => Promise<void> }) {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-semibold text-royal-300">پلە و دەسەڵات</label>
+              <label className="mb-1 block text-xs font-semibold text-royal-300">{tr('پلە و دەسەڵات', 'الدور والصلاحية', 'Role & Position')}</label>
               <select
                 className="input-luxury text-sm"
                 value={form.position}
                 onChange={(e) => setForm({ ...form, position: e.target.value })}
               >
-                {POSITION_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                {POSITION_VALUES.map((val) => (
+                  <option key={val} value={val}>
+                    {getPositionLabel(val, tr)}
                   </option>
                 ))}
               </select>
@@ -759,7 +779,7 @@ function AddSalesMemberForm({ onAdded }: { onAdded: () => Promise<void> }) {
                   onChange={(e) => setForm({ ...form, showOnProperties: e.target.checked })}
                   className="h-4 w-4 rounded border-royal-700 bg-royal-900 text-gold-500 focus:ring-gold-500 cursor-pointer"
                 />
-                <span>ژمارەکەی لەسەر موڵکەکان دەربکەوێت بۆ پەیوەندیکردن</span>
+                <span>{tr('ژمارەکەی لەسەر موڵکەکان دەربکەوێت بۆ پەیوەندیکردن', 'إظهار الرقم على العقارات للاتصال', 'Show phone number on properties for contact')}</span>
               </label>
             </div>
           </div>
@@ -778,14 +798,14 @@ function AddSalesMemberForm({ onAdded }: { onAdded: () => Promise<void> }) {
               }}
               className="rounded-xl border border-royal-700 px-4 py-2 text-xs font-semibold text-royal-300 hover:text-white transition"
             >
-              داخستن
+              {tr('داخستن', 'إغلاق', 'Close')}
             </button>
             <button
               type="submit"
               disabled={saving}
               className="btn-gold text-xs px-5 py-2 font-bold disabled:opacity-50"
             >
-              {saving ? 'تۆمارکردن...' : 'زیادکردن بۆ تیمی فرۆشتن'}
+              {saving ? tr('تۆمارکردن...', 'جاري التسجيل...', 'Adding...') : tr('زیادکردن بۆ تیمی فرۆشتن', 'إضافة إلى فريق المبيعات', 'Add to Sales Team')}
             </button>
           </div>
         </form>
@@ -797,6 +817,7 @@ function AddSalesMemberForm({ onAdded }: { onAdded: () => Promise<void> }) {
 /* ─── Sales Team Dashboard Page ─────────────────────────────────────── */
 export function StaffPage() {
   const { profile } = useAuth();
+  const { tr, formatNum } = useLanguage();
   const [members, setMembers] = useState<Staff[]>([]);
   const [loading, setLoading] = useState(true);
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -865,7 +886,7 @@ export function StaffPage() {
   }, [profile?.role]);
 
   if (profile?.role !== 'ADMIN') {
-    return <p className="text-royal-400">دەسترسی ئەدمین پێویستە.</p>;
+    return <p className="text-royal-400">{tr('دەسترسی ئەدمین پێویستە.', 'صلاحية المشرف مطلوبة.', 'Admin access is required.')}</p>;
   }
 
   const handleSave = async (
@@ -906,10 +927,15 @@ export function StaffPage() {
             <Users className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="font-display text-2xl font-bold text-gold-400">تیمی فرۆشتن</h1>
+            <h1 className="font-display text-2xl font-bold text-gold-400">{tr('تیمی فرۆشتن', 'فريق المبيعات', 'Sales Team')}</h1>
             <p className="text-xs text-royal-400 mt-0.5">
-              {members.length} ئەندام · دەتوانن ڕاستەوخۆ موڵک بڵاوبکەنەوە بەبێ ئەپروڤی ئەدمین
-              {reordering ? ' · پاشەکەوتکردنی ڕیزبەندی...' : ''}
+              {formatNum(members.length)}{' '}
+              {tr(
+                'ئەندام · دەتوانن ڕاستەوخۆ موڵک بڵاوبکەنەوە بەبێ ئەپروڤی ئەدمین',
+                'أعضاء · يمكنهم نشر العقارات مباشرة دون موافقة المشرف',
+                'members · can publish properties directly without admin approval',
+              )}
+              {reordering ? tr(' · پاشەکەوتکردنی ڕیزبەندی...', ' · جاري حفظ الترتيب...', ' · Saving order...') : ''}
             </p>
           </div>
         </div>
@@ -922,12 +948,12 @@ export function StaffPage() {
       {loading ? (
         <div className="card-luxury flex items-center justify-center gap-2 py-14 text-gold-400">
           <Loader2 className="h-5 w-5 animate-spin" />
-          <span className="text-sm font-semibold">چاوەڕوان بە...</span>
+          <span className="text-sm font-semibold">{tr('چاوەڕوان بە...', 'يرجى الانتظار...', 'Please wait...')}</span>
         </div>
       ) : members.length === 0 ? (
         <div className="card-luxury flex flex-col items-center gap-3 py-14 text-royal-400">
           <Users className="h-10 w-10 opacity-30" />
-          <p className="text-sm">هیچ ئەندامێک لە تیمی فرۆشتن نییە.</p>
+          <p className="text-sm">{tr('هیچ ئەندامێک لە تیمی فرۆشتن نییە.', 'لا يوجد أعضاء في فريق المبيعات.', 'No members in the sales team yet.')}</p>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">

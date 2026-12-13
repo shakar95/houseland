@@ -46,7 +46,7 @@ interface DashboardData {
 const COLORS = ['#d4a017', '#3b82f6', '#10b981', '#8b5cf6', '#ec4899', '#f97316', '#64748b'];
 
 export function AnalyticsPage() {
-  const { formatNum, lang, enumLabel } = useLanguage();
+  const { formatNum, lang, enumLabel, tr } = useLanguage();
   const { neighborhoods } = useNeighborhoods();
 
   const [activeTab, setActiveTab] = useState<'overview' | 'top_posts' | 'audience' | 'all_views'>('overview');
@@ -173,12 +173,12 @@ export function AnalyticsPage() {
     });
 
     const labels: Record<string, string> = {
-      LEAD: 'سەرەتایی (Lead)',
-      CONTACTED: 'پەیوەندیکراو (Contacted)',
-      VIEWING: 'بینینی موڵک (Viewing)',
-      OFFER: 'پێشکەشکردنی نرخ (Offer)',
-      CLOSED: 'مامەڵەی تەواوکراو (Closed)',
-      LOST: 'لەدەستچوو (Lost)',
+      LEAD: tr('سەرەتایی (Lead)', 'جديد (Lead)', 'Lead'),
+      CONTACTED: tr('پەیوەندیکراو (Contacted)', 'تم التواصل (Contacted)', 'Contacted'),
+      VIEWING: tr('بینینی موڵک (Viewing)', 'معاينة العقار (Viewing)', 'Viewing'),
+      OFFER: tr('پێشکەشکردنی نرخ (Offer)', 'تقديم عرض (Offer)', 'Offer'),
+      CLOSED: tr('مامەڵەی تەواوکراو (Closed)', 'صفقة مغلقة (Closed)', 'Closed'),
+      LOST: tr('لەدەستچوو (Lost)', 'مفقود (Lost)', 'Lost'),
     };
 
     return Object.entries(counts).map(([key, count]) => ({
@@ -186,7 +186,7 @@ export function AnalyticsPage() {
       label: labels[key] || key,
       count,
     }));
-  }, [crmEntries]);
+  }, [crmEntries, tr]);
 
   // Customer Budget Segments
   const budgetSegments = useMemo(() => {
@@ -201,18 +201,18 @@ export function AnalyticsPage() {
     });
 
     return [
-      { name: 'لوکس (> $200k)', count: high },
-      { name: 'ناوەند ($100k - $200k)', count: mid },
-      { name: 'گونجاو (< $100k)', count: low },
+      { name: tr('لوکس (> $200k)', 'فاخر (> $200k)', 'Luxury (> $200k)'), count: high },
+      { name: tr('ناوەند ($100k - $200k)', 'متوسط ($100k - $200k)', 'Mid ($100k - $200k)'), count: mid },
+      { name: tr('گونجاو (< $100k)', 'اقتصادي (< $100k)', 'Budget (< $100k)'), count: low },
     ];
-  }, [crmEntries]);
+  }, [crmEntries, tr]);
 
   if (loading && !data) {
     return (
       <div className="flex h-96 items-center justify-center">
         <div className="flex items-center gap-3 text-gold-400">
           <span className="h-5 w-5 animate-spin rounded-full border-2 border-gold-400 border-t-transparent" />
-          <span className="text-sm font-semibold">ئامادەکردنی ئینسایتس و شیکارییەکان...</span>
+          <span className="text-sm font-semibold">{tr('ئامادەکردنی ئینسایتس و شیکارییەکان...', 'جاري تجهيز الإحصائيات والتحليلات...', 'Preparing insights & analytics...')}</span>
         </div>
       </div>
     );
@@ -223,9 +223,9 @@ export function AnalyticsPage() {
   const inquiryRate = totals.views > 0 ? ((totalInquiries / totals.views) * 100).toFixed(1) : '0';
 
   const engagementChartData = [
-    { name: 'سەردان و بینین (Views)', count: totals.views },
-    { name: 'پەیوەندی تەلەفۆن (Phone)', count: totals.phone },
-    { name: 'واتسئاپ (WhatsApp)', count: totals.whatsapp },
+    { name: tr('سەردان و بینین (Views)', 'المشاهدات (Views)', 'Views'), count: totals.views },
+    { name: tr('پەیوەندی تەلەفۆن (Phone)', 'مكالمات الهاتف (Phone)', 'Phone Calls'), count: totals.phone },
+    { name: tr('واتسئاپ (WhatsApp)', 'واتساب (WhatsApp)', 'WhatsApp'), count: totals.whatsapp },
   ];
 
   return (
@@ -236,11 +236,15 @@ export function AnalyticsPage() {
           <div className="flex items-center gap-2">
             <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-              ئینسایتس و شیکاری گشتی
+              {tr('ئینسایتس و شیکاری گشتی', 'الإحصائيات والتحليلات العامة', 'Insights & Analytics')}
             </h1>
           </div>
           <p className="mt-1 text-xs text-royal-300 sm:text-sm">
-            شیکاری وردی ژمارەی بینینەکان، کارلێکی کڕیاران لەگەڵ پۆستەکان، و پۆلێنکردنی موڵکە سەرکەوتووەکان.
+            {tr(
+              'شیکاری وردی ژمارەی بینینەکان، کارلێکی کڕیاران لەگەڵ پۆستەکان، و پۆلێنکردنی موڵکە سەرکەوتووەکان.',
+              'تحليل دقيق لعدد المشاهدات وتفاعل العملاء مع العقارات وتصنيف العقارات الناجحة.',
+              'Detailed analytics of views, client engagement, and top performing properties.',
+            )}
           </p>
         </div>
 
@@ -255,7 +259,7 @@ export function AnalyticsPage() {
                 : 'text-royal-300 hover:text-white'
             }`}
           >
-            گشتی و کارلێک
+            {tr('گشتی و کارلێک', 'نظرة عامة والتفاعل', 'Overview & Engagement')}
           </button>
           <button
             type="button"
@@ -266,7 +270,7 @@ export function AnalyticsPage() {
                 : 'text-royal-300 hover:text-white'
             }`}
           >
-            تۆپ پۆستەکان
+            {tr('تۆپ پۆستەکان', 'أفضل المنشورات', 'Top Posts')}
           </button>
           <button
             type="button"
@@ -277,7 +281,7 @@ export function AnalyticsPage() {
                 : 'text-royal-300 hover:text-white'
             }`}
           >
-            بینینی هەموو پۆستەکان
+            {tr('بینینی هەموو پۆستەکان', 'مشاهدات كل المنشورات', 'All Post Views')}
           </button>
           <button
             type="button"
@@ -288,7 +292,7 @@ export function AnalyticsPage() {
                 : 'text-royal-300 hover:text-white'
             }`}
           >
-            پۆلێنکردنی کڕیاران
+            {tr('پۆلێنکردنی کڕیاران', 'تصنيف العملاء', 'Audience Segments')}
           </button>
         </div>
       </div>
@@ -298,45 +302,45 @@ export function AnalyticsPage() {
         {/* Total Views */}
         <div className="rounded-3xl border border-royal-800/80 bg-gradient-to-br from-royal-900/60 to-royal-950/80 p-3.5 sm:p-4 shadow-sm backdrop-blur-md min-w-0">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-medium text-royal-300 truncate">سەرجەم بینینەکان</span>
+            <span className="text-xs font-medium text-royal-300 truncate">{tr('سەرجەم بینینەکان', 'إجمالي المشاهدات', 'Total Views')}</span>
             <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl bg-gold-500/15 text-gold-400 border border-gold-500/20">
               <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </div>
           </div>
           <p className="mt-2 sm:mt-3 text-xl sm:text-3xl font-black text-white">{formatNum(totals.views)}</p>
-          <p className="mt-1 text-[10px] sm:text-[11px] text-gold-400/90 font-medium truncate">بینینی پۆستەکان</p>
+          <p className="mt-1 text-[10px] sm:text-[11px] text-gold-400/90 font-medium truncate">{tr('بینینی پۆستەکان', 'مشاهدات العقارات', 'Property views')}</p>
         </div>
 
         {/* Total Inquiries */}
         <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/30 to-royal-950/80 p-3.5 sm:p-4 shadow-sm backdrop-blur-md min-w-0">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-medium text-emerald-300 truncate">پەیوەندی کڕیاران</span>
+            <span className="text-xs font-medium text-emerald-300 truncate">{tr('پەیوەندی کڕیاران', 'تواصل العملاء', 'Client Inquiries')}</span>
             <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
               <MessageCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </div>
           </div>
           <p className="mt-2 sm:mt-3 text-xl sm:text-3xl font-black text-emerald-400">{formatNum(totalInquiries)}</p>
           <p className="mt-1 text-[10px] sm:text-[11px] text-emerald-300/80 font-medium truncate">
-            تەلەفۆن ({totals.phone}) · واتسئاپ ({totals.whatsapp})
+            {tr('تەلەفۆن', 'هاتف', 'Phone')} ({formatNum(totals.phone)}) · {tr('واتسئاپ', 'واتساب', 'WhatsApp')} ({formatNum(totals.whatsapp)})
           </p>
         </div>
 
         {/* Engagement Rate */}
         <div className="rounded-3xl border border-blue-500/30 bg-gradient-to-br from-blue-950/30 to-royal-950/80 p-3.5 sm:p-4 shadow-sm backdrop-blur-md min-w-0">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-medium text-blue-300 truncate">ڕێژەی کارلێک</span>
+            <span className="text-xs font-medium text-blue-300 truncate">{tr('ڕێژەی کارلێک', 'معدل التفاعل', 'Engagement Rate')}</span>
             <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/20">
               <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </div>
           </div>
           <p className="mt-2 sm:mt-3 text-xl sm:text-3xl font-black text-blue-400">{inquiryRate}%</p>
-          <p className="mt-1 text-[10px] sm:text-[11px] text-blue-300/80 font-medium truncate">بەشداری موشتەری</p>
+          <p className="mt-1 text-[10px] sm:text-[11px] text-blue-300/80 font-medium truncate">{tr('بەشداری موشتەری', 'تفاعل العملاء', 'Client engagement')}</p>
         </div>
 
         {/* Active Inventory */}
         <div className="rounded-3xl border border-purple-500/30 bg-gradient-to-br from-purple-950/30 to-royal-950/80 p-3.5 sm:p-4 shadow-sm backdrop-blur-md min-w-0">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-medium text-purple-300 truncate">کۆی موڵکەکان</span>
+            <span className="text-xs font-medium text-purple-300 truncate">{tr('کۆی موڵکەکان', 'إجمالي العقارات', 'Total Inventory')}</span>
             <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl bg-purple-500/15 text-purple-400 border border-purple-500/20">
               <Building2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </div>
@@ -345,7 +349,7 @@ export function AnalyticsPage() {
             {formatNum(properties.length || data?.active || 0)}
           </p>
           <p className="mt-1 text-[10px] sm:text-[11px] text-purple-300/80 font-medium truncate">
-            چالاک ({data?.active || 0}) · فرۆشراو ({data?.sold || 0})
+            {tr('چالاک', 'نشط', 'Active')} ({formatNum(data?.active || 0)}) · {tr('فرۆشراو', 'مباع', 'Sold')} ({formatNum(data?.sold || 0)})
           </p>
         </div>
       </div>
@@ -360,9 +364,9 @@ export function AnalyticsPage() {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <BarChart2 className="h-5 w-5 text-gold-400" />
-                  <h3 className="font-display text-base font-bold text-white">ئاستی سەردان و کارلێک</h3>
+                  <h3 className="font-display text-base font-bold text-white">{tr('ئاستی سەردان و کارلێک', 'مستوى الزيارات والتفاعل', 'Views & Engagement')}</h3>
                 </div>
-                <span className="text-[11px] text-royal-400 font-medium">سەرجەم تۆمارەکان</span>
+                <span className="text-[11px] text-royal-400 font-medium">{tr('سەرجەم تۆمارەکان', 'جميع السجلات', 'All records')}</span>
               </div>
               <div className="h-64 min-w-0 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -372,7 +376,7 @@ export function AnalyticsPage() {
                     <YAxis stroke="#8aa3f5" tick={{ fontSize: 10 }} tickFormatter={(v) => formatNum(Number(v))} />
                     <Tooltip
                       contentStyle={{ backgroundColor: '#060d1f', border: '1px solid rgba(212, 160, 23, 0.4)', borderRadius: 12 }}
-                      formatter={(val: number) => [formatNum(val), 'ژمارە']}
+                      formatter={(val: number) => [formatNum(val), tr('ژمارە', 'العدد', 'Count')]}
                     />
                     <Bar dataKey="count" fill="#d4a017" radius={[8, 8, 0, 0]} />
                   </BarChart>
@@ -385,9 +389,9 @@ export function AnalyticsPage() {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <PieIcon className="h-5 w-5 text-gold-400" />
-                  <h3 className="font-display text-base font-bold text-white">پۆلێنکردن بەپێی جۆر</h3>
+                  <h3 className="font-display text-base font-bold text-white">{tr('پۆلێنکردن بەپێی جۆر', 'التصنيف حسب النوع', 'By Property Type')}</h3>
                 </div>
-                <span className="text-[11px] text-royal-400 font-medium">{properties.length} موڵک</span>
+                <span className="text-[11px] text-royal-400 font-medium">{formatNum(properties.length)} {tr('موڵک', 'عقار', 'properties')}</span>
               </div>
               <div className="h-64 min-w-0 w-full flex items-center justify-center">
                 <ResponsiveContainer width="100%" height="100%">
@@ -409,7 +413,7 @@ export function AnalyticsPage() {
                     </Pie>
                     <Tooltip
                       contentStyle={{ backgroundColor: '#060d1f', border: '1px solid rgba(212, 160, 23, 0.4)', borderRadius: 12 }}
-                      formatter={(val: number) => [formatNum(val), 'موڵک']}
+                      formatter={(val: number) => [formatNum(val), tr('موڵک', 'عقار', 'properties')]}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -421,9 +425,9 @@ export function AnalyticsPage() {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <PieIcon className="h-5 w-5 text-gold-400" />
-                  <h3 className="font-display text-base font-bold text-white">پۆلێن بەپێی مامەڵە</h3>
+                  <h3 className="font-display text-base font-bold text-white">{tr('پۆلێن بەپێی مامەڵە', 'التصنيف حسب العملية', 'By Transaction')}</h3>
                 </div>
-                <span className="text-[11px] text-royal-400 font-medium">فرۆشتن و کرێ</span>
+                <span className="text-[11px] text-royal-400 font-medium">{tr('فرۆشتن و کرێ', 'بيع وإيجار', 'Sale & Rent')}</span>
               </div>
               <div className="h-64 min-w-0 w-full flex items-center justify-center">
                 <ResponsiveContainer width="100%" height="100%">
@@ -445,7 +449,7 @@ export function AnalyticsPage() {
                     </Pie>
                     <Tooltip
                       contentStyle={{ backgroundColor: '#060d1f', border: '1px solid rgba(212, 160, 23, 0.4)', borderRadius: 12 }}
-                      formatter={(val: number) => [formatNum(val), 'موڵک']}
+                      formatter={(val: number) => [formatNum(val), tr('موڵک', 'عقار', 'properties')]}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -458,14 +462,14 @@ export function AnalyticsPage() {
             <div className="flex items-center justify-between border-b border-royal-800 pb-3">
               <div className="flex items-center gap-2">
                 <Award className="h-5 w-5 text-gold-400" />
-                <h3 className="font-display text-base font-bold text-white">پڕبینەرترین پۆستەکانی ئەم کاتە</h3>
+                <h3 className="font-display text-base font-bold text-white">{tr('پڕبینەرترین پۆستەکانی ئەم کاتە', 'أكثر المنشورات مشاهدة حالياً', 'Most Viewed Posts')}</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveTab('top_posts')}
                 className="text-xs font-semibold text-gold-400 hover:text-gold-300 flex items-center gap-1"
               >
-                <span>بینینی هەموو پۆستە تۆپەکان</span>
+                <span>{tr('بینینی هەموو پۆستە تۆپەکان', 'عرض كل المنشورات المميزة', 'View all top posts')}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -499,11 +503,11 @@ export function AnalyticsPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-gold-400">#{p.code}</span>
-                        <span className="text-xs font-bold text-emerald-400">{formatNum(p.viewsCount)} بینین</span>
+                        <span className="text-xs font-bold text-emerald-400">{formatNum(p.viewsCount)} {tr('بینین', 'مشاهدة', 'views')}</span>
                       </div>
-                      <p className="truncate text-xs font-medium text-white mt-0.5">{p.title || `موڵکی #${p.code}`}</p>
+                      <p className="truncate text-xs font-medium text-white mt-0.5">{p.title || `${tr('موڵکی', 'عقار', 'Property')} #${p.code}`}</p>
                       <p className="text-[10px] text-royal-400">
-                        {p.phoneClicks} پەیوەندی · {p.whatsappClicks} واتسئاپ
+                        {formatNum(p.phoneClicks)} {tr('پەیوەندی', 'مكالمات', 'calls')} · {formatNum(p.whatsappClicks)} {tr('واتسئاپ', 'واتساب', 'WhatsApp')}
                       </p>
                     </div>
                   </div>
@@ -521,9 +525,9 @@ export function AnalyticsPage() {
             <div className="flex items-center justify-between border-b border-royal-800 pb-3">
               <div className="flex items-center gap-2">
                 <Award className="h-5 w-5 text-gold-400" />
-                <h3 className="font-display text-lg font-bold text-white">تۆپ ١٠ لە پڕبینەرترین پۆستەکانی موڵک</h3>
+                <h3 className="font-display text-lg font-bold text-white">{tr('تۆپ ١٠ لە پڕبینەرترین پۆستەکانی موڵک', 'أفضل 10 عقارات مشاهدة', 'Top 10 Most Viewed Properties')}</h3>
               </div>
-              <span className="text-xs text-royal-400 font-medium">ڕیزبەندی بەپێی زۆرترین سەردان</span>
+              <span className="text-xs text-royal-400 font-medium">{tr('ڕیزبەندی بەپێی زۆرترین سەردان', 'مرتبة حسب الأكثر مشاهدة', 'Sorted by most views')}</span>
             </div>
 
             <div className="divide-y divide-royal-800/60">
@@ -569,7 +573,7 @@ export function AnalyticsPage() {
                           to={`/property/${p.code}`}
                           className="font-semibold text-white text-xs sm:text-sm hover:text-gold-300 transition line-clamp-1 mt-0.5"
                         >
-                          {p.title || `موڵکی #${p.code}`}
+                          {p.title || `${tr('موڵکی', 'عقار', 'Property')} #${p.code}`}
                         </Link>
                         <p className="text-[11px] text-royal-400">
                           {getNeighborhoodLabelByName(p.neighborhood, neighborhoods, lang)} · {enumLabel(p.propertyType)}
@@ -580,7 +584,7 @@ export function AnalyticsPage() {
                     {/* Stats metrics */}
                     <div className="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-0 border-royal-800/60 pt-2 sm:pt-0">
                       <div className="text-center sm:text-end">
-                        <span className="text-[10px] text-royal-400 block">بینینەکان</span>
+                        <span className="text-[10px] text-royal-400 block">{tr('بینینەکان', 'المشاهدات', 'Views')}</span>
                         <span className="text-sm font-black text-white flex items-center gap-1 sm:justify-end">
                           <Eye className="h-3.5 w-3.5 text-gold-400" />
                           {formatNum(p.viewsCount)}
@@ -588,7 +592,7 @@ export function AnalyticsPage() {
                       </div>
 
                       <div className="text-center sm:text-end">
-                        <span className="text-[10px] text-royal-400 block">پەیوەندی</span>
+                        <span className="text-[10px] text-royal-400 block">{tr('پەیوەندی', 'المكالمات', 'Phone')}</span>
                         <span className="text-sm font-bold text-emerald-400 flex items-center gap-1 sm:justify-end">
                           <Phone className="h-3.5 w-3.5" />
                           {formatNum(p.phoneClicks)}
@@ -596,7 +600,7 @@ export function AnalyticsPage() {
                       </div>
 
                       <div className="text-center sm:text-end">
-                        <span className="text-[10px] text-royal-400 block">واتسئاپ</span>
+                        <span className="text-[10px] text-royal-400 block">{tr('واتسئاپ', 'واتساب', 'WhatsApp')}</span>
                         <span className="text-sm font-bold text-emerald-400 flex items-center gap-1 sm:justify-end">
                           <MessageCircle className="h-3.5 w-3.5" />
                           {formatNum(p.whatsappClicks)}
@@ -606,7 +610,7 @@ export function AnalyticsPage() {
                       <Link
                         to={`/property/${p.code}`}
                         className="rounded-xl border border-royal-700 bg-royal-900 p-2 text-royal-300 hover:text-gold-300 transition active:scale-95"
-                        title="سەردانی پۆست"
+                        title={tr('سەردانی پۆست', 'زيارة المنشور', 'Visit post')}
                       >
                         <ExternalLink className="h-4 w-4" />
                       </Link>
@@ -625,8 +629,8 @@ export function AnalyticsPage() {
           <div className="rounded-3xl border border-royal-800/80 bg-royal-900/40 p-5 shadow-xl backdrop-blur-md space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-royal-800 pb-4">
               <div>
-                <h3 className="font-display text-base font-bold text-white">بینینی سەرجەم پۆستەکان بە وردی</h3>
-                <p className="text-xs text-royal-400 mt-0.5">زانیاری هەموو پۆستێک لەگەڵ ژمارەی بینین و بەشداری موشتەرییەکان.</p>
+                <h3 className="font-display text-base font-bold text-white">{tr('بینینی سەرجەم پۆستەکان بە وردی', 'تفاصيل مشاهدات جميع العقارات', 'Detailed Post Views')}</h3>
+                <p className="text-xs text-royal-400 mt-0.5">{tr('زانیاری هەموو پۆستێک لەگەڵ ژمارەی بینین و بەشداری موشتەرییەکان.', 'معلومات كل عقار مع عدد المشاهدات وتفاعل العملاء.', 'Stats for every property including views and client inquiries.')}</p>
               </div>
 
               {/* Search & Sort Controls */}
@@ -637,7 +641,7 @@ export function AnalyticsPage() {
                     type="text"
                     value={postSearch}
                     onChange={(e) => setPostSearch(e.target.value)}
-                    placeholder="گەڕان بەپێی کۆد..."
+                    placeholder={tr('گەڕان بەپێی کۆد...', 'البحث بالكود...', 'Search by code...')}
                     className="rounded-xl border border-royal-700/80 bg-royal-950/80 py-2 ps-8 pe-3 text-xs text-white placeholder:text-royal-500 focus:border-gold-400 focus:outline-none"
                   />
                 </div>
@@ -646,9 +650,9 @@ export function AnalyticsPage() {
                   onChange={(e) => setPostSort(e.target.value as any)}
                   className="rounded-xl border border-royal-700/80 bg-royal-950/80 px-3 py-2 text-xs text-gold-300 focus:border-gold-400 focus:outline-none"
                 >
-                  <option value="views">زۆرترین بینین</option>
-                  <option value="inquiries">زۆرترین پەیوەندی</option>
-                  <option value="code">ڕیزبەندی بەپێی کۆد</option>
+                  <option value="views">{tr('زۆرترین بینین', 'الأكثر مشاهدة', 'Most Viewed')}</option>
+                  <option value="inquiries">{tr('زۆرترین پەیوەندی', 'الأكثر تواصلاً', 'Most Inquiries')}</option>
+                  <option value="code">{tr('ڕیزبەندی بەپێی کۆد', 'الترتيب حسب الكود', 'Sort by Code')}</option>
                 </select>
               </div>
             </div>
@@ -658,14 +662,14 @@ export function AnalyticsPage() {
               <table className="w-full text-start text-xs min-w-[650px]">
                 <thead className="border-b border-royal-800/80 text-royal-400 font-semibold uppercase">
                   <tr>
-                    <th className="py-2.5 px-3">کۆد</th>
-                    <th className="py-2.5 px-3">موڵک</th>
-                    <th className="py-2.5 px-3">نرخ</th>
-                    <th className="py-2.5 px-3 text-center">بینین (Views)</th>
-                    <th className="py-2.5 px-3 text-center">تەلەفۆن</th>
-                    <th className="py-2.5 px-3 text-center">واتسئاپ</th>
-                    <th className="py-2.5 px-3 text-center">ڕێژەی کارلێک</th>
-                    <th className="py-2.5 px-3 text-center">بینین</th>
+                    <th className="py-2.5 px-3">{tr('کۆد', 'الكود', 'Code')}</th>
+                    <th className="py-2.5 px-3">{tr('موڵک', 'العقار', 'Property')}</th>
+                    <th className="py-2.5 px-3">{tr('نرخ', 'السعر', 'Price')}</th>
+                    <th className="py-2.5 px-3 text-center">{tr('بینین', 'المشاهدات', 'Views')}</th>
+                    <th className="py-2.5 px-3 text-center">{tr('تەلەفۆن', 'الهاتف', 'Phone')}</th>
+                    <th className="py-2.5 px-3 text-center">{tr('واتسئاپ', 'واتساب', 'WhatsApp')}</th>
+                    <th className="py-2.5 px-3 text-center">{tr('ڕێژەی کارلێک', 'معدل التفاعل', 'Engagement')}</th>
+                    <th className="py-2.5 px-3 text-center">{tr('بینین', 'عرض', 'Open')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-royal-800/40">
@@ -680,7 +684,7 @@ export function AnalyticsPage() {
                         </td>
                         <td className="py-2.5 px-3 max-w-xs truncate">
                           <Link to={`/property/${p.code}`} className="font-semibold text-white hover:text-gold-300">
-                            {p.title || `موڵکی #${p.code}`}
+                            {p.title || `${tr('موڵکی', 'عقار', 'Property')} #${p.code}`}
                           </Link>
                           <span className="block text-[10px] text-royal-400">
                             {getNeighborhoodLabelByName(p.neighborhood, neighborhoods, lang)}
@@ -728,9 +732,9 @@ export function AnalyticsPage() {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Users className="h-5 w-5 text-gold-400" />
-                  <h3 className="font-display text-base font-bold text-white">پۆلێنکردنی قۆناغی موشتەرییەکان (Leads)</h3>
+                  <h3 className="font-display text-base font-bold text-white">{tr('پۆلێنکردنی قۆناغی موشتەرییەکان (Leads)', 'توزيع مراحل العملاء (Leads)', 'Client Pipeline Stages')}</h3>
                 </div>
-                <span className="text-[11px] text-royal-400 font-medium">{crmEntries.length} کڕیار</span>
+                <span className="text-[11px] text-royal-400 font-medium">{formatNum(crmEntries.length)} {tr('کڕیار', 'عميل', 'clients')}</span>
               </div>
               <div className="h-64 min-w-0 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -740,7 +744,7 @@ export function AnalyticsPage() {
                     <YAxis dataKey="label" type="category" stroke="#8aa3f5" tick={{ fontSize: 10 }} width={120} />
                     <Tooltip
                       contentStyle={{ backgroundColor: '#060d1f', border: '1px solid rgba(212, 160, 23, 0.4)', borderRadius: 12 }}
-                      formatter={(val: number) => [formatNum(val), 'ژمارەی کڕیار']}
+                      formatter={(val: number) => [formatNum(val), tr('ژمارەی کڕیار', 'عدد العملاء', 'Clients')]}
                     />
                     <Bar dataKey="count" fill="#10b981" radius={[0, 8, 8, 0]} />
                   </BarChart>
@@ -753,9 +757,9 @@ export function AnalyticsPage() {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <DollarSign className="h-5 w-5 text-gold-400" />
-                  <h3 className="font-display text-base font-bold text-white">توانای دارایی و بودجەی موشتەرییەکان</h3>
+                  <h3 className="font-display text-base font-bold text-white">{tr('توانای دارایی و بودجەی موشتەرییەکان', 'القدرة المالية وميزانية العملاء', 'Client Budget Segments')}</h3>
                 </div>
-                <span className="text-[11px] text-royal-400 font-medium">پشکنینی بودجە</span>
+                <span className="text-[11px] text-royal-400 font-medium">{tr('پشکنینی بودجە', 'تحليل الميزانية', 'Budget breakdown')}</span>
               </div>
               <div className="h-64 min-w-0 w-full flex items-center justify-center">
                 <ResponsiveContainer width="100%" height="100%">
@@ -777,7 +781,7 @@ export function AnalyticsPage() {
                     </Pie>
                     <Tooltip
                       contentStyle={{ backgroundColor: '#060d1f', border: '1px solid rgba(212, 160, 23, 0.4)', borderRadius: 12 }}
-                      formatter={(val: number) => [formatNum(val), 'کڕیار']}
+                      formatter={(val: number) => [formatNum(val), tr('کڕیار', 'عميل', 'clients')]}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -788,15 +792,15 @@ export function AnalyticsPage() {
           {/* Quick CRM Direct Link Banner */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border border-gold-500/30 bg-gradient-to-r from-gold-950/30 via-royal-950 to-royal-900 p-5 backdrop-blur-md">
             <div>
-              <h4 className="font-display text-base font-bold text-gold-300">بەڕێوەبردنی تەواوی زانیاری کڕیارەکان لە CRM</h4>
-              <p className="text-xs text-royal-300 mt-0.5">دەتوانیت پەیوەندی بە موشتەرییەکانەوە بکەیت، داواکارییەکانیان تۆمار بکەیت و موڵکی گونجاویان بۆ بدۆزیتەوە.</p>
+              <h4 className="font-display text-base font-bold text-gold-300">{tr('بەڕێوەبردنی تەواوی زانیاری کڕیارەکان لە CRM', 'إدارة كاملة لبيانات العملاء في CRM', 'Manage All Clients in CRM')}</h4>
+              <p className="text-xs text-royal-300 mt-0.5">{tr('دەتوانیت پەیوەندی بە موشتەرییەکانەوە بکەیت، داواکارییەکانیان تۆمار بکەیت و موڵکی گونجاویان بۆ بدۆزیتەوە.', 'يمكنك التواصل مع العملاء وتسجيل طلباتهم والعثور على العقارات المناسبة لهم.', 'Contact clients, track their requests, and match suitable properties.')}</p>
             </div>
             <Link
               to="/dashboard/crm"
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-gold-400 to-gold-600 px-5 py-2.5 text-xs font-bold text-royal-950 shrink-0 shadow-lg"
             >
               <Users className="h-4 w-4" />
-              <span>چوون بۆ بەشی CRM</span>
+              <span>{tr('چوون بۆ بەشی CRM', 'الانتقال إلى قسم CRM', 'Go to CRM')}</span>
             </Link>
           </div>
         </div>

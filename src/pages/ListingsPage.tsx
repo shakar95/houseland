@@ -42,7 +42,7 @@ function buildQuery(f: PropertyFilters, page: number, limit: number) {
 }
 
 export function ListingsPage() {
-  const { t } = useLanguage();
+  const { t, tr } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFiltersState] = useState<PropertyFilters>(() =>
     filtersFromSearchParams(searchParams),
@@ -174,14 +174,16 @@ export function ListingsPage() {
           </div>
         ) : fetchError ? (
           <div className="app-empty mx-4 flex flex-col items-center gap-3 text-center">
-            <p className="text-royal-200">پەیوەندی بە سێرڤەرەوە سەرکەوتوو نەبوو</p>
+            <p className="text-royal-200">
+              {tr('پەیوەندی بە سێرڤەرەوە سەرکەوتوو نەبوو', 'فشل الاتصال بالخادم', 'Failed to connect to the server')}
+            </p>
             <p className="text-xs text-royal-400" dir="ltr">{fetchError}</p>
             <button
               type="button"
               onClick={() => setRetryTick((n) => n + 1)}
               className="btn-gold px-5 py-2 text-sm"
             >
-              هەوڵدانەوە
+              {tr('هەوڵدانەوە', 'إعادة المحاولة', 'Try again')}
             </button>
           </div>
         ) : properties.length === 0 ? (

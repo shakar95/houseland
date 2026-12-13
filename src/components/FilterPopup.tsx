@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, RotateCcw, X } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 type FilterPopupProps = {
   open: boolean;
@@ -27,6 +28,7 @@ export function FilterPopup({
   children,
   size = 'default',
 }: FilterPopupProps) {
+  const { t, tr } = useLanguage();
   const [visible, setVisible] = useState(false);
   const [active, setActive] = useState(false);
 
@@ -66,7 +68,8 @@ export function FilterPopup({
         type="button"
         className={`filter-popup-backdrop ${active ? 'filter-popup-backdrop--open' : ''}`}
         onClick={commit}
-        aria-label="Close"
+        aria-label={tr('داخستن', 'إغلاق', 'Close')}
+        data-close-modal
       />
       <div
         role="dialog"
@@ -80,7 +83,8 @@ export function FilterPopup({
           <button
             type="button"
             onClick={close}
-            aria-label="Close"
+            aria-label={tr('داخستن', 'إغلاق', 'Close')}
+            data-close-modal
             className="flex h-7 w-7 items-center justify-center rounded-lg border border-royal-700/80 bg-royal-900/80 text-royal-300 hover:border-royal-500 hover:text-white transition"
           >
             <X className="h-3.5 w-3.5" />
@@ -95,8 +99,8 @@ export function FilterPopup({
               <button
                 type="button"
                 onClick={close}
-                aria-label="دەرچوون"
-                title="دەرچوون"
+                aria-label={tr('دەرچوون', 'إغلاق', 'Close')}
+                title={tr('دەرچوون', 'إغلاق', 'Close')}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-royal-700 bg-royal-900/80 text-royal-300 hover:border-red-500/40 hover:text-red-300 active:scale-95 transition"
               >
                 <X className="h-4 w-4" />
@@ -105,24 +109,24 @@ export function FilterPopup({
                 <button
                   type="button"
                   onClick={onClear}
-                  aria-label="سفرکردنەوە"
-                  title="سفرکردنەوە"
+                  aria-label={tr('سفرکردنەوە', 'إعادة تعيين', 'Reset')}
+                  title={tr('سفرکردنەوە', 'إعادة تعيين', 'Reset')}
                   className="inline-flex h-9 items-center gap-1 rounded-xl border border-royal-700 bg-royal-900/80 px-2.5 text-xs font-semibold text-royal-200 hover:border-gold-500/40 hover:text-gold-300 active:scale-95 transition"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>سفرکردنەوە</span>
+                  <span>{tr('سفرکردنەوە', 'إعادة تعيين', 'Reset')}</span>
                 </button>
               )}
             </div>
             <button
               type="button"
               onClick={commit}
-              aria-label="جێبەجێکردن"
-              title="جێبەجێکردن"
+              aria-label={t.filters.apply}
+              title={t.filters.apply}
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-gold-500 px-4 text-xs font-bold text-royal-950 shadow-md hover:bg-gold-400 active:scale-95 transition"
             >
               <Check className="h-4 w-4 stroke-[2.5]" />
-              <span>جێبەجێکردن</span>
+              <span>{t.filters.apply}</span>
             </button>
           </div>
         )}

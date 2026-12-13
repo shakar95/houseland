@@ -1,67 +1,84 @@
 import { Globe, MessageCircle, Send } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
+import type { Lang } from '@/i18n';
 import type { SocialLink, SocialPlatform } from '@/types';
 
 export const SOCIAL_PLATFORMS: {
   id: SocialPlatform;
   name: string;
+  labels: Record<Lang, string>;
   placeholder: string;
   badgeClass: string;
 }[] = [
   {
     id: 'facebook',
-    name: 'فەیسبووک (Facebook)',
+    name: 'Facebook',
+    labels: { ku: 'فەیسبووک (Facebook)', ar: 'فيسبوك (Facebook)', en: 'Facebook' },
     placeholder: 'https://facebook.com/...',
     badgeClass: 'border-blue-500/35 bg-blue-500/15 text-blue-300 hover:bg-blue-500/25',
   },
   {
     id: 'instagram',
-    name: 'ئینستاگرام (Instagram)',
+    name: 'Instagram',
+    labels: { ku: 'ئینستاگرام (Instagram)', ar: 'إنستغرام (Instagram)', en: 'Instagram' },
     placeholder: 'https://instagram.com/...',
     badgeClass: 'border-pink-500/35 bg-pink-500/15 text-pink-300 hover:bg-pink-500/25',
   },
   {
     id: 'tiktok',
-    name: 'تیکتۆک (TikTok)',
+    name: 'TikTok',
+    labels: { ku: 'تیکتۆک (TikTok)', ar: 'تيك توك (TikTok)', en: 'TikTok' },
     placeholder: 'https://tiktok.com/@...',
     badgeClass: 'border-cyan-400/35 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25',
   },
   {
     id: 'youtube',
-    name: 'یوتیوب (YouTube)',
+    name: 'YouTube',
+    labels: { ku: 'یوتیوب (YouTube)', ar: 'يوتيوب (YouTube)', en: 'YouTube' },
     placeholder: 'https://youtube.com/@...',
     badgeClass: 'border-red-500/35 bg-red-500/15 text-red-300 hover:bg-red-500/25',
   },
   {
     id: 'snapchat',
-    name: 'سناپچات (Snapchat)',
+    name: 'Snapchat',
+    labels: { ku: 'سناپچات (Snapchat)', ar: 'سناب شات (Snapchat)', en: 'Snapchat' },
     placeholder: 'https://snapchat.com/add/...',
     badgeClass: 'border-yellow-400/35 bg-yellow-400/15 text-yellow-200 hover:bg-yellow-400/25',
   },
   {
     id: 'telegram',
-    name: 'تێلێگرام (Telegram)',
+    name: 'Telegram',
+    labels: { ku: 'تێلێگرام (Telegram)', ar: 'تيليجرام (Telegram)', en: 'Telegram' },
     placeholder: 'https://t.me/...',
     badgeClass: 'border-sky-400/35 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25',
   },
   {
     id: 'whatsapp',
-    name: 'واتسئاپ (WhatsApp)',
+    name: 'WhatsApp',
+    labels: { ku: 'واتسئاپ (WhatsApp)', ar: 'واتساب (WhatsApp)', en: 'WhatsApp' },
     placeholder: 'https://wa.me/964...',
     badgeClass: 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25',
   },
   {
     id: 'x',
-    name: 'ئێکس (X / Twitter)',
+    name: 'X',
+    labels: { ku: 'ئێکس (X / Twitter)', ar: 'إكس (X / Twitter)', en: 'X / Twitter' },
     placeholder: 'https://x.com/...',
     badgeClass: 'border-royal-500/40 bg-royal-800/70 text-royal-100 hover:bg-royal-700',
   },
   {
     id: 'website',
-    name: 'وێبسایت (Website)',
+    name: 'Website',
+    labels: { ku: 'وێبسایت (Website)', ar: 'الموقع الإلكتروني (Website)', en: 'Website' },
     placeholder: 'https://...',
     badgeClass: 'border-gold-500/35 bg-gold-500/15 text-gold-300 hover:bg-gold-500/25',
   },
 ];
+
+export function getPlatformLabel(platform: string, lang: Lang): string {
+  const meta = getPlatformMeta(platform);
+  return meta.labels[lang] || meta.name;
+}
 
 export function getPlatformMeta(platform: string) {
   return SOCIAL_PLATFORMS.find((p) => p.id === platform) ?? SOCIAL_PLATFORMS[SOCIAL_PLATFORMS.length - 1];
@@ -130,6 +147,7 @@ export function SocialLinksBar({
   links?: SocialLink[];
   compact?: boolean;
 }) {
+  const { lang } = useLanguage();
   const valid = (links ?? []).filter((l) => l && l.url?.trim());
   if (valid.length === 0) return null;
 
@@ -137,7 +155,8 @@ export function SocialLinksBar({
     <div className="flex flex-wrap items-center gap-2">
       {valid.map((item) => {
         const meta = getPlatformMeta(item.platform);
-        const text = item.label?.trim() || meta.name.split(' ')[0];
+        const defaultName = getPlatformLabel(item.platform, lang).split(' ')[0];
+        const text = item.label?.trim() || defaultName;
         return (
           <a
             key={item.id}

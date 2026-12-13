@@ -48,7 +48,7 @@ const empty = {
 };
 
 export function SubmitPropertyPage() {
-  const { t, enumLabel, lang } = useLanguage();
+  const { t, enumLabel, lang, tr } = useLanguage();
   const { profile, loading, refreshProfile } = useAuth();
   const { neighborhoods } = useNeighborhoods();
   const navigate = useNavigate();
@@ -221,7 +221,7 @@ export function SubmitPropertyPage() {
               onClick={() => navigate('/my-properties')}
               className="btn-gold flex-1 text-sm"
             >
-              موڵکەکانم
+              {tr('موڵکەکانم', 'عقاراتي', 'My Properties')}
             </button>
             <button
               type="button"
@@ -252,12 +252,14 @@ export function SubmitPropertyPage() {
         {isStaffUser && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="filter-label">کۆدی موڵک (بۆ نموونە: 123)</label>
+              <label className="filter-label">
+                {tr('کۆدی موڵک (بۆ نموونە: 123)', 'رمز العقار (مثال: 123)', 'Property Code (e.g. 123)')}
+              </label>
               <input
                 type="text"
                 inputMode="numeric"
                 className="input-luxury mt-1"
-                placeholder="بەتاڵ جێبهێڵە بۆ ئۆتۆماتیک..."
+                placeholder={tr('بەتاڵ جێبهێڵە بۆ ئۆتۆماتیک...', 'اتركه فارغاً للتوليد التلقائي...', 'Leave blank for auto-generate...')}
                 value={form.code}
                 onChange={(e) => setForm({ ...form, code: e.target.value })}
               />

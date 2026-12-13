@@ -23,13 +23,15 @@ import { CompleteProfileModal } from '@/components/CompleteProfileModal';
 import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import type { Property } from '@/types';
 
-const DELETE_NOTICE_TEXT =
-  'بۆ سڕینەوەی موڵکەکەت پێویستە پەیوەندی بە ژمارە تەلەفۆنەکانی تیمی فرۆشتنەوە بکەیت.';
-
 export function MyPropertiesPage() {
   const { profile, loading: authLoading } = useAuth();
-  const { lang, enumLabel, t } = useLanguage();
+  const { lang, enumLabel, t, tr } = useLanguage();
   const { neighborhoods } = useNeighborhoods();
+  const deleteNoticeText = tr(
+    'بۆ سڕینەوەی موڵکەکەت پێویستە پەیوەندی بە ژمارە تەلەفۆنەکانی تیمی فرۆشتنەوە بکەیت.',
+    'لحذف عقارك يجب التواصل مع أرقام هواتف فريق المبيعات.',
+    'To delete your property, please contact our sales team.'
+  );
 
   const [items, setItems] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,12 +64,12 @@ export function MyPropertiesPage() {
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
             <CheckCircle2 className="h-3.5 w-3.5" />
-            بڵاوکراوەتەوە
+            {tr('بڵاوکراوەتەوە', 'منشور', 'Published')}
           </span>
           {hasPendingEdits && (
             <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-300">
               <Clock className="h-3.5 w-3.5" />
-              گۆڕانکاری لە چاوەڕوانیدایە
+              {tr('گۆڕانکاری لە چاوەڕوانیدایە', 'التعديلات قيد المراجعة', 'Edits pending review')}
             </span>
           )}
         </div>
@@ -77,28 +79,30 @@ export function MyPropertiesPage() {
       return (
         <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-300">
           <Clock className="h-3.5 w-3.5" />
-          {hasPendingEdits ? 'گۆڕانکاری لە چاوەڕوانیدایە' : 'لە چاوەڕوانی پەسەندکردندایە'}
+          {hasPendingEdits
+            ? tr('گۆڕانکاری لە چاوەڕوانیدایە', 'التعديلات قيد المراجعة', 'Edits pending review')
+            : tr('لە چاوەڕوانی پەسەندکردندایە', 'قيد انتظار الموافقة', 'Pending approval')}
         </span>
       );
     }
     if (p.status === 'SOLD') {
       return (
         <span className="inline-flex items-center gap-1 rounded-lg border border-blue-500/35 bg-blue-500/15 px-2.5 py-1 text-[11px] font-bold text-blue-300">
-          فرۆشراو
+          {enumLabel('SOLD')}
         </span>
       );
     }
     if (p.status === 'RENTED') {
       return (
         <span className="inline-flex items-center gap-1 rounded-lg border border-purple-500/35 bg-purple-500/15 px-2.5 py-1 text-[11px] font-bold text-purple-300">
-          کرێدراو
+          {enumLabel('RENTED')}
         </span>
       );
     }
     return (
       <span className="inline-flex items-center gap-1 rounded-lg border border-red-500/35 bg-red-500/15 px-2.5 py-1 text-[11px] font-bold text-red-300">
         <XCircle className="h-3.5 w-3.5" />
-        ڕەتکراوەتەوە
+        {tr('ڕەتکراوەتەوە', 'مرفوض', 'Rejected')}
       </span>
     );
   };
@@ -133,11 +137,11 @@ export function MyPropertiesPage() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-royal-700 bg-royal-900/80 px-3.5 py-2 text-xs font-semibold text-royal-200 hover:border-gold-500/40 hover:text-gold-300 transition"
             >
               <Edit3 className="h-3.5 w-3.5" />
-              <span>دەستکاری ناو و ژمارە</span>
+              <span>{tr('دەستکاری ناو و ژمارە', 'تعديل الاسم والرقم', 'Edit Name & Phone')}</span>
             </button>
             <Link to="/submit" className="btn-gold text-xs px-4 py-2">
               <PlusCircle className="h-4 w-4" />
-              <span>زیادکردنی موڵک</span>
+              <span>{t.app.addProperty}</span>
             </Link>
             {profile.role === 'CLIENT' && (
               <button
@@ -146,7 +150,7 @@ export function MyPropertiesPage() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-950/40 px-3 py-2 text-xs font-semibold text-red-300 hover:bg-red-900/50 transition"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                <span>سڕینەوەی ئەکاونت</span>
+                <span>{tr('سڕینەوەی ئەکاونت', 'حذف الحساب', 'Delete Account')}</span>
               </button>
             )}
           </div>
@@ -157,7 +161,9 @@ export function MyPropertiesPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Building2 className="h-5 w-5 text-gold-400" />
-          <h2 className="font-display text-lg font-bold text-white">موڵکەکانم ({items.length})</h2>
+          <h2 className="font-display text-lg font-bold text-white">
+            {tr('موڵکەکانم', 'عقاراتي', 'My Properties')} ({items.length})
+          </h2>
         </div>
       </div>
 
@@ -166,13 +172,19 @@ export function MyPropertiesPage() {
       ) : items.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-royal-800 bg-royal-900/30 py-14 px-6 text-center space-y-3">
           <Building2 className="mx-auto h-10 w-10 text-royal-600" />
-          <p className="text-sm font-semibold text-royal-300">هێشتا هیچ موڵکێکت دانەناوە.</p>
+          <p className="text-sm font-semibold text-royal-300">
+            {tr('هێشتا هیچ موڵکێکت دانەناوە.', 'لم تضف أي عقار بعد.', "You haven't submitted any properties yet.")}
+          </p>
           <p className="text-xs text-royal-400">
-            موڵکەکەت بنێرە، دوای پەسەندکردن لەلایەن تیمی Houseland ـەوە بڵاو دەبێتەوە.
+            {tr(
+              'موڵکەکەت بنێرە، دوای پەسەندکردن لەلایەن تیمی Houseland ـەوە بڵاو دەبێتەوە.',
+              'أرسل عقارك، وسيتم نشره بعد موافقة فريق Houseland.',
+              'Submit your property and it will be published once approved by the Houseland team.'
+            )}
           </p>
           <Link to="/submit" className="btn-gold mt-2 inline-flex text-xs">
             <PlusCircle className="h-4 w-4" />
-            <span>زیادکردنی یەکەم موڵک</span>
+            <span>{tr('زیادکردنی یەکەم موڵک', 'إضافة أول عقار', 'Add Your First Property')}</span>
           </Link>
         </div>
       ) : (
@@ -221,14 +233,14 @@ export function MyPropertiesPage() {
                     className="inline-flex items-center gap-1.5 rounded-xl border border-royal-700 bg-royal-900 px-3 py-2 text-xs font-semibold text-royal-200 hover:border-gold-500/40 hover:text-white transition"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
-                    <span>بینین</span>
+                    <span>{tr('بینین', 'عرض', 'View')}</span>
                   </Link>
                   <Link
                     to={`/property/${p.code}/edit`}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-gold-500/40 bg-gold-500/15 px-3.5 py-2 text-xs font-bold text-gold-300 hover:bg-gold-500/25 transition"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
-                    <span>دەستکاری</span>
+                    <span>{tr('دەستکاری', 'تعديل', 'Edit')}</span>
                   </Link>
                   <button
                     type="button"
@@ -236,7 +248,7 @@ export function MyPropertiesPage() {
                     className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-950/40 px-3 py-2 text-xs font-semibold text-red-300 hover:bg-red-900/50 transition"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>سڕینەوە</span>
+                    <span>{tr('سڕینەوە', 'حذف', 'Delete')}</span>
                   </button>
                 </div>
               </div>
@@ -248,9 +260,17 @@ export function MyPropertiesPage() {
       <TeamContactModal
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
-        headerTitle="سڕینەوەی موڵک — تیمی فرۆشتن"
-        notice={DELETE_NOTICE_TEXT}
-        title={deleteTarget ? `داواکاری سڕینەوەی موڵکی #${deleteTarget.code}` : ''}
+        headerTitle={tr('سڕینەوەی موڵک — تیمی فرۆشتن', 'حذف العقار — فريق المبيعات', 'Delete Property — Sales Team')}
+        notice={deleteNoticeText}
+        title={
+          deleteTarget
+            ? tr(
+                `داواکاری سڕینەوەی موڵکی #${deleteTarget.code}`,
+                `طلب حذف العقار #${deleteTarget.code}`,
+                `Request to delete property #${deleteTarget.code}`
+              )
+            : ''
+        }
       />
 
       <CompleteProfileModal

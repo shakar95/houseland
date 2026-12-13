@@ -26,14 +26,7 @@ import { useNeighborhoods, getNeighborhoodLabelByName } from '@/hooks/useNeighbo
 import { PendingChangesPanel } from '@/components/PendingChangesPanel';
 import { PropertyFilterBar } from '@/components/PropertyFilterBar';
 
-const TABS = [
-  { id: 'all', label: 'هەموو' },
-  { id: 'APPROVED', label: 'پەسەندکراو' },
-  { id: 'PENDING', label: 'چاوەڕوان' },
-  { id: 'SOLD', label: 'فرۆشراو' },
-  { id: 'RENTED', label: 'کرێدراو' },
-  { id: 'REJECTED', label: 'ڕەتکراو' },
-] as const;
+const TAB_IDS = ['all', 'APPROVED', 'PENDING', 'SOLD', 'RENTED', 'REJECTED'] as const;
 
 const FALLBACK_THUMB =
   'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=120';
@@ -57,7 +50,7 @@ function listPath(tab: string, page: number, filters: PropertyFilters, sortBy: s
 }
 
 export function PropertiesPage() {
-  const { formatNum, t, lang, enumLabel } = useLanguage();
+  const { formatNum, t, lang, enumLabel, tr } = useLanguage();
   const { neighborhoods } = useNeighborhoods();
   const { profile } = useAuth();
   const isAdmin = profile?.role === 'ADMIN';
@@ -227,7 +220,7 @@ export function PropertiesPage() {
         fetchSummaryStats();
       }
     } catch (err) {
-      alert('نەتوانرا دۆخی موڵکەکە نوێبکرێتەوە');
+      alert(tr('نەتوانرا دۆخی موڵکەکە نوێبکرێتەوە', 'تعذر تحديث حالة العقار', 'Failed to update property status'));
       reload();
     } finally {
       setUpdatingStatusId(null);
@@ -265,7 +258,7 @@ export function PropertiesPage() {
         ...contractForm,
         date: new Date(contractForm.date).toISOString(),
       });
-      alert('گرێبەست بە سەرکەوتوویی دروستکرا!');
+      alert(tr('گرێبەست بە سەرکەوتوویی دروستکرا!', 'تم إنشاء العقد بنجاح!', 'Contract created successfully!'));
       setShowContractModal(false);
       setContractForm({
         propertyId: '',
@@ -276,7 +269,7 @@ export function PropertiesPage() {
       });
       await reload();
     } catch (err) {
-      alert('شکست لە دروستکردنی گرێبەست');
+      alert(tr('شکست لە دروستکردنی گرێبەست', 'فشل إنشاء العقد', 'Failed to create contract'));
     }
   };
 
@@ -288,10 +281,14 @@ export function PropertiesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
-            بەڕێوەبردنی موڵکەکان
+            {tr('بەڕێوەبردنی موڵکەکان', 'إدارة العقارات', 'Property Management')}
           </h1>
           <p className="mt-1 text-xs text-royal-300 sm:text-sm">
-            چاودێری، پەسەندکردن، و دەستکاریکردنی هەموو موڵکە تۆمارکراوەکان لە سیستەمدا.
+            {tr(
+              'چاودێری، پەسەندکردن، و دەستکاریکردنی هەموو موڵکە تۆمارکراوەکان لە سیستەمدا.',
+              'مراقبة والموافقة وتعديل جميع العقارات المسجلة في النظام.',
+              'Monitor, approve, and edit all registered properties in the system.',
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
@@ -300,7 +297,7 @@ export function PropertiesPage() {
             onClick={reload}
             disabled={loading}
             className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-royal-700 bg-royal-900/80 text-royal-200 transition hover:border-gold-500/50 hover:text-gold-300 active:scale-95 disabled:opacity-50"
-            title="نوێکردنەوە"
+            title={tr('نوێکردنەوە', 'تحديث', 'Refresh')}
           >
             <RotateCw className={`h-4 w-4 ${loading ? 'animate-spin text-gold-400' : ''}`} />
           </button>
@@ -310,14 +307,14 @@ export function PropertiesPage() {
             className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border border-gold-500/30 bg-gold-500/10 px-3 py-2 sm:px-3.5 sm:py-2.5 text-xs font-semibold text-gold-300 transition hover:bg-gold-500/20 active:scale-95"
           >
             <FileText className="h-4 w-4 text-gold-400" />
-            <span className="hidden sm:inline">دروستکردنی گرێبەست</span>
+            <span className="hidden sm:inline">{tr('دروستکردنی گرێبەست', 'إنشاء عقد', 'Create Contract')}</span>
           </button>
           <Link
             to="/submit"
             className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl bg-gradient-to-r from-gold-400 to-gold-600 px-3 py-2 sm:px-4 sm:py-2.5 text-xs font-bold text-royal-950 shadow-md shadow-gold-500/20 transition hover:brightness-105 active:scale-95 shrink-0"
           >
             <PlusCircle className="h-4 w-4" />
-            <span>موڵکی نوێ زیاد بکە</span>
+            <span>{tr('موڵکی نوێ زیاد بکە', 'إضافة عقار جديد', 'Add New Property')}</span>
           </Link>
         </div>
       </div>
@@ -326,7 +323,7 @@ export function PropertiesPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 w-full min-w-0">
         <div className="rounded-2xl border border-royal-800/80 bg-gradient-to-br from-royal-900/60 to-royal-950/80 p-3 sm:p-3.5 shadow-sm min-w-0">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-medium text-royal-300 truncate">سەرجەم موڵکەکان</span>
+            <span className="text-xs font-medium text-royal-300 truncate">{tr('سەرجەم موڵکەکان', 'إجمالي العقارات', 'Total Properties')}</span>
             <Building2 className="h-4 w-4 text-gold-400 shrink-0" />
           </div>
           <p className="mt-2 text-2xl font-black text-white">{formatNum(statsSummary.total || meta.totalCount)}</p>
@@ -334,7 +331,7 @@ export function PropertiesPage() {
 
         <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/30 to-royal-950/80 p-3 sm:p-3.5 shadow-sm min-w-0">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-medium text-emerald-300 truncate">پەسەندکراو و چالاک</span>
+            <span className="text-xs font-medium text-emerald-300 truncate">{tr('پەسەندکراو و چالاک', 'مقبول ونشط', 'Approved & Active')}</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
           </div>
           <p className="mt-2 text-2xl font-black text-emerald-400">{formatNum(statsSummary.approved)}</p>
@@ -342,7 +339,7 @@ export function PropertiesPage() {
 
         <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-950/30 to-royal-950/80 p-3 sm:p-3.5 shadow-sm min-w-0">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-medium text-amber-300 truncate">چاوەڕوانی پەسەندکردن</span>
+            <span className="text-xs font-medium text-amber-300 truncate">{tr('چاوەڕوانی پەسەندکردن', 'قيد الانتظار للموافقة', 'Pending Approval')}</span>
             <Clock className="h-4 w-4 text-amber-400 shrink-0" />
           </div>
           <p className="mt-2 text-2xl font-black text-amber-400">{formatNum(statsSummary.pending)}</p>
@@ -350,7 +347,7 @@ export function PropertiesPage() {
 
         <div className="rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-950/30 to-royal-950/80 p-3 sm:p-3.5 shadow-sm min-w-0">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-medium text-blue-300 truncate">مامەڵەکراو</span>
+            <span className="text-xs font-medium text-blue-300 truncate">{tr('مامەڵەکراو', 'تمت الصفقة', 'Closed Deals')}</span>
             <CheckSquare className="h-4 w-4 text-blue-400 shrink-0" />
           </div>
           <p className="mt-2 text-2xl font-black text-blue-400">{formatNum(statsSummary.soldRented)}</p>
@@ -362,20 +359,22 @@ export function PropertiesPage() {
         {/* Status Tabs + Sort Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none min-w-0">
-            {TABS.map((tTab) => {
-              const active = tab === tTab.id;
+            {TAB_IDS.map((tabId) => {
+              const active = tab === tabId;
+              const tabLabel =
+                tabId === 'all' ? tr('هەموو', 'الكل', 'All') : enumLabel(tabId);
               return (
                 <button
-                  key={tTab.id}
+                  key={tabId}
                   type="button"
-                  onClick={() => changeTab(tTab.id)}
+                  onClick={() => changeTab(tabId)}
                   className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all duration-150 active:scale-95 ${
                     active
                       ? 'border border-gold-400 bg-gradient-to-r from-gold-400 to-gold-500 text-royal-950 font-bold shadow-md shadow-gold-500/20'
                       : 'border border-royal-800 bg-royal-950/60 text-royal-300 hover:text-white hover:border-royal-700'
                   }`}
                 >
-                  <span>{tTab.label}</span>
+                  <span>{tabLabel}</span>
                 </button>
               );
             })}
@@ -386,9 +385,9 @@ export function PropertiesPage() {
             onChange={(e) => setSortBy(e.target.value as 'code_desc' | 'price_desc' | 'price_asc')}
             className="rounded-xl border border-royal-700/80 bg-royal-950/80 px-3 py-2 text-xs text-gold-300 focus:border-gold-400 focus:outline-none shrink-0"
           >
-            <option value="code_desc">ڕیزبەندی بەپێی کۆد (گەورە بۆ بچووک)</option>
-            <option value="price_desc">ڕیزبەندی بەپێی نرخ (گرانترین)</option>
-            <option value="price_asc">ڕیزبەندی بەپێی نرخ (هەرزانترین)</option>
+            <option value="code_desc">{tr('ڕیزبەندی بەپێی کۆد (گەورە بۆ بچووک)', 'ترتيب حسب الكود (الأعلى للأقل)', 'Sort by Code (High to Low)')}</option>
+            <option value="price_desc">{tr('ڕیزبەندی بەپێی نرخ (گرانترین)', 'ترتيب حسب السعر (الأعلى)', 'Sort by Price (Highest)')}</option>
+            <option value="price_asc">{tr('ڕیزبەندی بەپێی نرخ (هەرزانترین)', 'ترتيب حسب السعر (الأقل)', 'Sort by Price (Lowest)')}</option>
           </select>
         </div>
 
@@ -411,7 +410,7 @@ export function PropertiesPage() {
       ) : filteredProperties.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-royal-800 bg-royal-900/20 py-16 text-center text-royal-400">
           <Building2 className="mx-auto h-10 w-10 text-royal-600 mb-2" />
-          <p className="text-sm font-medium">هیچ موڵکێک لەژێر ئەم فلتەرە نەدۆزرایەوە</p>
+          <p className="text-sm font-medium">{tr('هیچ موڵکێک لەژێر ئەم فلتەرە نەدۆزرایەوە', 'لم يتم العثور على عقارات ضمن هذا الفلتر', 'No properties found under this filter')}</p>
         </div>
       ) : (
         <>
@@ -420,13 +419,13 @@ export function PropertiesPage() {
             <table className="w-full text-start text-xs">
               <thead className="border-b border-royal-800/80 bg-royal-950/70 text-royal-400 font-semibold uppercase tracking-wider">
                 <tr>
-                  <th className="py-3 px-4 w-14">وێنە</th>
-                  <th className="py-3 px-3">کۆد</th>
-                  <th className="py-3 px-4">موڵک و گەڕەک</th>
-                  <th className="py-3 px-3">جۆر و مامەڵە</th>
-                  <th className="py-3 px-3">نرخ</th>
-                  <th className="py-3 px-3">دۆخی بڵاوکراوە</th>
-                  <th className="py-3 px-4 text-center">کردارەکان</th>
+                  <th className="py-3 px-4 w-14">{tr('وێنە', 'الصورة', 'Photo')}</th>
+                  <th className="py-3 px-3">{tr('کۆد', 'الكود', 'Code')}</th>
+                  <th className="py-3 px-4">{tr('موڵک و گەڕەک', 'العقار والحي', 'Property & Area')}</th>
+                  <th className="py-3 px-3">{tr('جۆر و مامەڵە', 'النوع والعملية', 'Type & Deal')}</th>
+                  <th className="py-3 px-3">{tr('نرخ', 'السعر', 'Price')}</th>
+                  <th className="py-3 px-3">{tr('دۆخی بڵاوکراوە', 'حالة النشر', 'Status')}</th>
+                  <th className="py-3 px-4 text-center">{tr('کردارەکان', 'الإجراءات', 'Actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-royal-800/50">
@@ -475,7 +474,7 @@ export function PropertiesPage() {
                           className="font-semibold text-white hover:text-gold-300 transition truncate block"
                           title={p.title}
                         >
-                          {p.title || `موڵکی #${p.code}`}
+                          {p.title || `${tr('موڵکی', 'عقار', 'Property')} #${p.code}`}
                         </Link>
                         <p className="mt-0.5 text-[11px] text-royal-400">
                           {getNeighborhoodLabelByName(p.neighborhood, neighborhoods, lang)}
@@ -487,7 +486,13 @@ export function PropertiesPage() {
                             className="mt-1 inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 hover:bg-amber-500/25 transition"
                           >
                             <Clock className="h-3 w-3" />
-                            <span>دەستکاریکراو ({changeCount} گۆڕانکاری) — بینین</span>
+                            <span>
+                              {tr(
+                                `دەستکاریکراو (${changeCount} گۆڕانکاری) — بینین`,
+                                `معدّل (${changeCount} تغييرات) — عرض`,
+                                `Edited (${changeCount} changes) — Review`,
+                              )}
+                            </span>
                           </button>
                         )}
                       </td>
@@ -522,11 +527,11 @@ export function PropertiesPage() {
                               : 'bg-red-500/20 text-red-300 border-red-500/30'
                           }`}
                         >
-                          <option value="APPROVED" className="bg-royal-950 text-white">پەسەندکراو</option>
-                          <option value="PENDING" className="bg-royal-950 text-white">چاوەڕوان</option>
-                          <option value="SOLD" className="bg-royal-950 text-white">فرۆشراو</option>
-                          <option value="RENTED" className="bg-royal-950 text-white">کرێدراو</option>
-                          <option value="REJECTED" className="bg-royal-950 text-white">ڕەتکراو</option>
+                          <option value="APPROVED" className="bg-royal-950 text-white">{enumLabel('APPROVED')}</option>
+                          <option value="PENDING" className="bg-royal-950 text-white">{enumLabel('PENDING')}</option>
+                          <option value="SOLD" className="bg-royal-950 text-white">{enumLabel('SOLD')}</option>
+                          <option value="RENTED" className="bg-royal-950 text-white">{enumLabel('RENTED')}</option>
+                          <option value="REJECTED" className="bg-royal-950 text-white">{enumLabel('REJECTED')}</option>
                         </select>
                       </td>
 
@@ -536,7 +541,7 @@ export function PropertiesPage() {
                           {/* View Live */}
                           <Link
                             to={`/property/${p.code}`}
-                            title="بینین لە ئەپدا"
+                            title={tr('بینین لە ئەپدا', 'عرض في التطبيق', 'View in app')}
                             className="flex h-8 w-8 items-center justify-center rounded-xl border border-royal-700 bg-royal-900/60 text-royal-300 transition hover:border-gold-500/40 hover:text-gold-300 active:scale-95"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -546,7 +551,7 @@ export function PropertiesPage() {
                           <button
                             type="button"
                             onClick={() => handleCopyLink(p.code)}
-                            title="کۆپیکردنی لینک"
+                            title={tr('کۆپیکردنی لینک', 'نسخ الرابط', 'Copy link')}
                             className="flex h-8 w-8 items-center justify-center rounded-xl border border-royal-700 bg-royal-900/60 text-royal-300 transition hover:border-gold-500/40 hover:text-gold-300 active:scale-95"
                           >
                             {copiedCode === p.code ? (
@@ -559,7 +564,7 @@ export function PropertiesPage() {
                           {/* Edit */}
                           <Link
                             to={`/property/${p.code}/edit`}
-                            title="دەستکاری"
+                            title={tr('دەستکاری', 'تعديل', 'Edit')}
                             className="flex h-8 w-8 items-center justify-center rounded-xl border border-gold-500/30 bg-gold-500/10 text-gold-400 transition hover:bg-gold-500/20 active:scale-95"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
@@ -633,7 +638,7 @@ export function PropertiesPage() {
                         to={`/property/${p.code}`}
                         className="mt-1 font-semibold text-white text-xs line-clamp-1 block"
                       >
-                        {p.title || `موڵکی #${p.code}`}
+                        {p.title || `${tr('موڵکی', 'عقار', 'Property')} #${p.code}`}
                       </Link>
 
                       <p className="mt-0.5 text-[11px] text-royal-400">
@@ -646,7 +651,13 @@ export function PropertiesPage() {
                           className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300"
                         >
                           <Clock className="h-3 w-3" />
-                          <span>دەستکاریکراو ({changeCount}) — بینینی گۆڕانکارییەکان</span>
+                          <span>
+                            {tr(
+                              `دەستکاریکراو (${changeCount}) — بینینی گۆڕانکارییەکان`,
+                              `معدّل (${changeCount}) — عرض التغييرات`,
+                              `Edited (${changeCount}) — Review changes`,
+                            )}
+                          </span>
                         </button>
                       )}
                     </div>
@@ -670,18 +681,18 @@ export function PropertiesPage() {
                           : 'bg-red-500/20 text-red-300 border-red-500/30'
                       }`}
                     >
-                      <option value="APPROVED" className="bg-royal-950 text-white">پەسەندکراو</option>
-                      <option value="PENDING" className="bg-royal-950 text-white">چاوەڕوان</option>
-                      <option value="SOLD" className="bg-royal-950 text-white">فرۆشراو</option>
-                      <option value="RENTED" className="bg-royal-950 text-white">کرێدراو</option>
-                      <option value="REJECTED" className="bg-royal-950 text-white">ڕەتکراو</option>
+                      <option value="APPROVED" className="bg-royal-950 text-white">{enumLabel('APPROVED')}</option>
+                      <option value="PENDING" className="bg-royal-950 text-white">{enumLabel('PENDING')}</option>
+                      <option value="SOLD" className="bg-royal-950 text-white">{enumLabel('SOLD')}</option>
+                      <option value="RENTED" className="bg-royal-950 text-white">{enumLabel('RENTED')}</option>
+                      <option value="REJECTED" className="bg-royal-950 text-white">{enumLabel('REJECTED')}</option>
                     </select>
 
                     <div className="flex items-center gap-1.5">
                       <Link
                         to={`/property/${p.code}`}
                         className="flex h-8 w-8 items-center justify-center rounded-xl border border-royal-700 bg-royal-900 text-royal-300 transition active:scale-95"
-                        title="بینین"
+                        title={tr('بینین', 'عرض', 'View')}
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </Link>
@@ -690,7 +701,7 @@ export function PropertiesPage() {
                         type="button"
                         onClick={() => handleCopyLink(p.code)}
                         className="flex h-8 w-8 items-center justify-center rounded-xl border border-royal-700 bg-royal-900 text-royal-300 transition active:scale-95"
-                        title="کۆپی لینکی موڵک"
+                        title={tr('کۆپی لینکی موڵک', 'نسخ رابط العقار', 'Copy property link')}
                       >
                         {copiedCode === p.code ? (
                           <Check className="h-3.5 w-3.5 text-emerald-400" />
@@ -702,7 +713,7 @@ export function PropertiesPage() {
                       <Link
                         to={`/property/${p.code}/edit`}
                         className="flex h-8 w-8 items-center justify-center rounded-xl border border-gold-500/30 bg-gold-500/10 text-gold-400 transition active:scale-95"
-                        title="دەستکاری"
+                        title={tr('دەستکاری', 'تعديل', 'Edit')}
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </Link>
@@ -713,7 +724,7 @@ export function PropertiesPage() {
                           disabled={isDeleting}
                           onClick={() => handleDelete(p)}
                           className="flex h-8 w-8 items-center justify-center rounded-xl border border-red-500/30 bg-red-950/40 text-red-400 transition active:scale-95 disabled:opacity-50"
-                          title="سڕینەوە"
+                          title={t.submit.deleteProperty}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -729,11 +740,11 @@ export function PropertiesPage() {
           {meta.totalPages > 1 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-royal-800/80 bg-royal-900/30 p-4 text-xs text-royal-300">
               <div>
-                پیشاندانی <span className="font-bold text-gold-400">{formatNum((meta.currentPage - 1) * PAGE_SIZE + 1)}</span> بۆ{' '}
+                {t.common.showing} <span className="font-bold text-gold-400">{formatNum((meta.currentPage - 1) * PAGE_SIZE + 1)}</span>–
                 <span className="font-bold text-gold-400">
                   {formatNum(Math.min(meta.currentPage * PAGE_SIZE, meta.totalCount))}
                 </span>{' '}
-                لە کۆی <span className="font-bold text-gold-400">{formatNum(meta.totalCount)}</span> موڵک
+                {t.common.of} <span className="font-bold text-gold-400">{formatNum(meta.totalCount)}</span> {tr('موڵک', 'عقار', 'properties')}
               </div>
               <div className="flex gap-2">
                 <button
@@ -742,7 +753,7 @@ export function PropertiesPage() {
                   onClick={() => setPage((p) => p - 1)}
                   className="rounded-xl border border-royal-700 bg-royal-900/80 px-4 py-2 font-semibold text-royal-200 transition hover:border-gold-500/40 hover:text-white disabled:opacity-40 active:scale-95"
                 >
-                  پێشوو
+                  {t.common.previous}
                 </button>
                 <button
                   type="button"
@@ -750,7 +761,7 @@ export function PropertiesPage() {
                   onClick={() => setPage((p) => p + 1)}
                   className="rounded-xl border border-royal-700 bg-royal-900/80 px-4 py-2 font-semibold text-royal-200 transition hover:border-gold-500/40 hover:text-white disabled:opacity-40 active:scale-95"
                 >
-                  دواتر
+                  {t.common.next}
                 </button>
               </div>
             </div>
@@ -767,8 +778,8 @@ export function PropertiesPage() {
           >
             <div className="flex items-center justify-between border-b border-royal-800 pb-3">
               <div>
-                <span className="text-xs font-bold text-gold-400">موڵکی #{reviewingProp.code}</span>
-                <h3 className="font-display text-base font-bold text-white">پێداچوونەوەی گۆڕانکارییەکانی خاوەن موڵک</h3>
+                <span className="text-xs font-bold text-gold-400">{tr('موڵکی', 'عقار', 'Property')} #{reviewingProp.code}</span>
+                <h3 className="font-display text-base font-bold text-white">{tr('پێداچوونەوەی گۆڕانکارییەکانی خاوەن موڵک', 'مراجعة تعديلات المالك', 'Review Owner Changes')}</h3>
               </div>
               <button
                 type="button"
@@ -799,7 +810,7 @@ export function PropertiesPage() {
             <div className="flex items-center justify-between border-b border-royal-800 pb-3">
               <div className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-gold-400" />
-                <h3 className="font-display text-lg font-bold text-white">دروستکردنی گرێبەستی موڵک</h3>
+                <h3 className="font-display text-lg font-bold text-white">{tr('دروستکردنی گرێبەستی موڵک', 'إنشاء عقد عقار', 'Create Property Contract')}</h3>
               </div>
               <button
                 type="button"
@@ -812,27 +823,27 @@ export function PropertiesPage() {
 
             <form onSubmit={createContract} className="space-y-3.5">
               <div>
-                <label className="mb-1 block text-xs font-medium text-royal-300">موڵک هەڵبژێرە</label>
+                <label className="mb-1 block text-xs font-medium text-royal-300">{tr('موڵک هەڵبژێرە', 'اختر العقار', 'Select Property')}</label>
                 <select
                   className="input-luxury text-xs"
                   value={contractForm.propertyId}
                   onChange={(e) => setContractForm({ ...contractForm, propertyId: e.target.value })}
                   required
                 >
-                  <option value="">موڵکێک هەڵبژێرە...</option>
+                  <option value="">{tr('موڵکێک هەڵبژێرە...', 'اختر عقاراً...', 'Select a property...')}</option>
                   {properties.map((p) => (
                     <option key={p.id} value={p.id}>
-                      #{p.code} — {p.title || `موڵک`}
+                      #{p.code} — {p.title || tr('موڵک', 'عقار', 'Property')}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-royal-300">ناوی کڕیار / بەکرێگرتە</label>
+                <label className="mb-1 block text-xs font-medium text-royal-300">{tr('ناوی کڕیار / بەکرێگرتە', 'اسم المشتري / المستأجر', 'Buyer / Tenant Name')}</label>
                 <input
                   className="input-luxury text-xs"
-                  placeholder="ناوی تەواوی موشتەری"
+                  placeholder={tr('ناوی تەواوی موشتەری', 'الاسم الكامل للعميل', 'Client full name')}
                   value={contractForm.clientName}
                   onChange={(e) => setContractForm({ ...contractForm, clientName: e.target.value })}
                   required
@@ -841,37 +852,37 @@ export function PropertiesPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-royal-300">بڕی پارە ($)</label>
+                  <label className="mb-1 block text-xs font-medium text-royal-300">{tr('بڕی پارە ($)', 'المبلغ ($)', 'Amount ($)')}</label>
                   <input
                     type="number"
                     className="input-luxury text-xs"
-                    placeholder="بڕ بە دۆلار"
+                    placeholder={tr('بڕ بە دۆلار', 'المبلغ بالدولار', 'Amount in USD')}
                     value={contractForm.amount || ''}
                     onChange={(e) => setContractForm({ ...contractForm, amount: Number(e.target.value) })}
                     required
                   />
                   {Number(contractForm.amount) > 0 && (
                     <p className="mt-1 text-[11px] font-semibold text-gold-400">
-                      {formatPrice(Number(contractForm.amount), 'USD', 'ku')}
+                      {formatPrice(Number(contractForm.amount), 'USD', lang)}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-royal-300">جۆری گرێبەست</label>
+                  <label className="mb-1 block text-xs font-medium text-royal-300">{tr('جۆری گرێبەست', 'نوع العقد', 'Contract Type')}</label>
                   <select
                     className="input-luxury text-xs"
                     value={contractForm.contractType}
                     onChange={(e) => setContractForm({ ...contractForm, contractType: e.target.value })}
                   >
-                    <option value="SALE">فرۆشتن (Sale)</option>
-                    <option value="RENT">کرێ (Rent)</option>
+                    <option value="SALE">{tr('فرۆشتن (Sale)', 'بيع (Sale)', 'Sale')}</option>
+                    <option value="RENT">{tr('کرێ (Rent)', 'إيجار (Rent)', 'Rent')}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-royal-300">بەرواری گرێبەست</label>
+                <label className="mb-1 block text-xs font-medium text-royal-300">{tr('بەرواری گرێبەست', 'تاريخ العقد', 'Contract Date')}</label>
                 <input
                   type="date"
                   className="input-luxury text-xs"
@@ -886,10 +897,10 @@ export function PropertiesPage() {
                   onClick={() => setShowContractModal(false)}
                   className="w-1/2 rounded-xl border border-royal-700 py-2.5 text-xs font-semibold text-royal-300 hover:text-white"
                 >
-                  پاشگەزبوونەوە
+                  {tr('پاشگەزبوونەوە', 'إلغاء', 'Cancel')}
                 </button>
                 <button type="submit" className="w-1/2 btn-gold text-xs py-2.5">
-                  تۆمارکردن
+                  {tr('تۆمارکردن', 'حفظ', 'Save')}
                 </button>
               </div>
             </form>

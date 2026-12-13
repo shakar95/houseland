@@ -65,7 +65,7 @@ function buildSlides(images: string[], videoUrl?: string | null, imageCount?: nu
 }
 
 export function PropertyImageGallery({ images, videoUrl, imageCount, alt, className }: Props) {
-  const { rtl, t, formatNum } = useLanguage();
+  const { rtl, t, formatNum, tr } = useLanguage();
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -361,8 +361,8 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
                         toggleVideoFullscreen();
                       }}
                       className="absolute top-3 start-3 z-30 pointer-events-auto inline-flex items-center justify-center h-8 w-8 rounded-full bg-royal-950/90 text-white border border-white/25 shadow-lg backdrop-blur-md hover:bg-royal-900 active:scale-95 transition-all"
-                      aria-label="Fullscreen"
-                      title="Fullscreen"
+                      aria-label={tr('شاشەی تەواو', 'ملء الشاشة', 'Fullscreen')}
+                      title={tr('شاشەی تەواو', 'ملء الشاشة', 'Fullscreen')}
                     >
                       <Maximize2 className="h-4 w-4 text-gold-400" />
                     </button>
@@ -518,10 +518,10 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
                 top: 'max(1rem, env(safe-area-inset-top))',
                 insetInlineStart: 'max(1rem, env(safe-area-inset-left))',
               }}
-              aria-label="Exit Fullscreen"
+              aria-label={t.property.photoClose}
             >
               <Minimize2 className="h-4 w-4 text-gold-400" />
-              <span>داخستن</span>
+              <span>{t.property.photoClose}</span>
               <X className="h-3.5 w-3.5 text-royal-300" />
             </button>
           </div>,

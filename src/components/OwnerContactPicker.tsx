@@ -277,7 +277,13 @@ export function OwnerContactPicker({ value, onChange, className = '' }: Props) {
                   type="text"
                   value={manualName}
                   onChange={(e) => setManualName(e.target.value)}
-                  placeholder="ناوی چواری خاوەن موڵک"
+                  placeholder={
+                    lang === 'ar'
+                      ? 'الاسم الكامل للمالك'
+                      : lang === 'en'
+                        ? 'Owner full name'
+                        : 'ناوی چواری خاوەن موڵک'
+                  }
                   className="w-full rounded-xl border border-royal-700 bg-royal-900/80 px-3 py-2 text-xs text-white placeholder:text-royal-500 focus:border-gold-400 focus:outline-none"
                 />
               </div>

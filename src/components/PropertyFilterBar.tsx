@@ -101,6 +101,7 @@ function FilterPill({
   onOpen: () => void;
   onClear: () => void;
 }) {
+  const { tr } = useLanguage();
   return (
     <button
       type="button"
@@ -112,7 +113,7 @@ function FilterPill({
         <span
           role="button"
           tabIndex={0}
-          aria-label="Clear"
+          aria-label={tr('سڕینەوە', 'مسح', 'Clear')}
           className="filter-pill-clear"
           onClick={(e) => {
             e.stopPropagation();
@@ -146,7 +147,7 @@ function FilterPill({
 }
 
 export function PropertyFilterBar({ filters, onChange, resultCount }: Props) {
-  const { t, enumLabel, lang, formatNum } = useLanguage();
+  const { t, enumLabel, lang, formatNum, tr } = useLanguage();
   const { neighborhoods } = useNeighborhoods();
   const [modalOpen, setModalOpen] = useState(false);
   const [popup, setPopup] = useState<PopupKey | null>(null);
@@ -380,7 +381,7 @@ export function PropertyFilterBar({ filters, onChange, resultCount }: Props) {
               type="button"
               onClick={() => setScalar('code', '')}
               className="absolute end-2 top-1/2 -translate-y-1/2 flex h-4 w-4 items-center justify-center rounded-full bg-royal-800 text-royal-300 hover:bg-royal-700 hover:text-white"
-              aria-label="Clear"
+              aria-label={tr('سڕینەوە', 'مسح', 'Clear')}
             >
               <X className="h-2.5 w-2.5" />
             </button>
@@ -814,17 +815,17 @@ export function PropertyFilterBar({ filters, onChange, resultCount }: Props) {
                   ? 'border-emerald-500/45 bg-emerald-500/20 text-emerald-300'
                   : 'border-royal-700/80 bg-royal-900/80 text-royal-200 hover:border-gold-500/40 hover:text-gold-300'
               }`}
-              title="کۆپیکردنی لینکی فلتەر"
+              title={tr('کۆپیکردنی لینکی فلتەر', 'نسخ رابط الفلتر', 'Copy filter link')}
             >
               {filterCopied ? (
                 <>
                   <Check className="h-3 w-3" />
-                  <span>کۆپی کرا</span>
+                  <span>{tr('کۆپی کرا', 'تم النسخ', 'Copied')}</span>
                 </>
               ) : (
                 <>
                   <Link2 className="h-3 w-3 text-gold-400" />
-                  <span>کۆپی فلتەر</span>
+                  <span>{tr('کۆپی فلتەر', 'نسخ الفلتر', 'Copy filter')}</span>
                 </>
               )}
             </button>

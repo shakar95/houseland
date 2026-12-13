@@ -168,7 +168,7 @@ const ar: TranslationDict = {
   submit: {
     pageTitle: 'تسجيل عقار',
     signInTitle: 'سجّل الدخول للإضافة',
-    signInDesc: 'استخدم Google لتسجيل عقارك للمراجعة.',
+    signInDesc: 'استخدم Google أو Apple لتسجيل عقارك للمراجعة.',
     continueGoogle: 'المتابعة مع Google',
     continueApple: 'المتابعة مع Apple',
     intro: 'يبقى العقار خاصاً حتى الموافقة. تُعرض أرقام الوكالة فقط.',

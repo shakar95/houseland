@@ -10,7 +10,7 @@ import { prefetchPropertyVideo } from '@/lib/videoPrefetch';
 import { resolveThumbnailUrl, FALLBACK_PROPERTY_IMAGE, isRealVideoUrl } from '@/lib/media';
 
 export function PropertyGridCard({ property }: { property: Property }) {
-  const { enumLabel, propertyTitle, lang } = useLanguage();
+  const { enumLabel, propertyTitle, lang, tr } = useLanguage();
   const { profile } = useAuth();
   const isStaff = profile?.role === 'ADMIN' || profile?.role === 'STAFF';
   const rootRef = useRef<HTMLAnchorElement>(null);
@@ -83,7 +83,7 @@ export function PropertyGridCard({ property }: { property: Property }) {
         <button
           type="button"
           disabled={bumping}
-          title="نوێکردنەوە (هێنانە سەرەوە)"
+          title={tr('نوێکردنەوە (هێنانە سەرەوە)', 'تحديث (رفع للأعلى)', 'Renew (Bump to top)')}
           onClick={async (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -107,12 +107,12 @@ export function PropertyGridCard({ property }: { property: Property }) {
           {bumped ? (
             <>
               <Check className="h-3 w-3" />
-              <span>نوێکرایەوە</span>
+              <span>{tr('نوێکرایەوە', 'تم التحديث', 'Renewed')}</span>
             </>
           ) : (
             <>
               <RefreshCw className={`h-3 w-3 ${bumping ? 'animate-spin' : ''}`} />
-              <span>نوێکردنەوە</span>
+              <span>{tr('نوێکردنەوە', 'تحديث', 'Renew')}</span>
             </>
           )}
         </button>

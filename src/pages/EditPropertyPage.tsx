@@ -27,7 +27,7 @@ const statusOptions = ['APPROVED', 'PENDING', 'REJECTED', 'SOLD', 'RENTED'] as c
 export function EditPropertyPage() {
   const { code } = useParams();
   const navigate = useNavigate();
-  const { t, enumLabel, rtl, lang, formatNum } = useLanguage();
+  const { t, enumLabel, rtl, lang, formatNum, tr } = useLanguage();
   const { profile, loading: authLoading } = useAuth();
   const { neighborhoods } = useNeighborhoods();
 
@@ -137,10 +137,18 @@ export function EditPropertyPage() {
     return (
       <div className="app-page py-20 text-center">
         <AlertTriangle className="mx-auto h-12 w-12 text-red-400" />
-        <h1 className="mt-4 text-xl font-bold text-red-400">ڕێگەپێدراو نیت!</h1>
-        <p className="mt-2 text-royal-300">تەنها خاوەنی موڵکەکە یان بەڕێوەبەری سیستم دەتوانێت ئەم موڵکە دەستکاری بکات.</p>
+        <h1 className="mt-4 text-xl font-bold text-red-400">
+          {tr('ڕێگەپێدراو نیت!', 'غير مصرح لك!', 'Unauthorized!')}
+        </h1>
+        <p className="mt-2 text-royal-300">
+          {tr(
+            'تەنها خاوەنی موڵکەکە یان بەڕێوەبەری سیستم دەتوانێت ئەم موڵکە دەستکاری بکات.',
+            'فقط مالك العقار أو مسؤول النظام يمكنه تعديل هذا العقار.',
+            'Only the property owner or an administrator can edit this property.'
+          )}
+        </p>
         <Link to="/" className="btn-gold mt-6 inline-flex">
-          گەڕانەوە بۆ پەڕەی سەرەکی
+          {tr('گەڕانەوە بۆ پەڕەی سەرەکی', 'العودة إلى الرئيسية', 'Back to Home')}
         </Link>
       </div>
     );
@@ -236,7 +244,11 @@ export function EditPropertyPage() {
       setMessage(
         isAdmin
           ? t.submit.editSuccess
-          : 'گۆڕانکارییەکان پاشەکەوت کران و نێردران بۆ چاوەڕوانی پەسەندکردنی ئەدمین!'
+          : tr(
+              'گۆڕانکارییەکان پاشەکەوت کران و نێردران بۆ چاوەڕوانی پەسەندکردنی ئەدمین!',
+              'تم حفظ التعديلات وإرسالها للموافقة من قِبل الإدارة!',
+              'Changes saved and sent for admin approval!'
+            )
       );
       setTimeout(() => {
         navigate(isAdmin ? `/property/${form.code.trim()}` : '/my-properties');
@@ -255,10 +267,10 @@ export function EditPropertyPage() {
     setDeleting(true);
     try {
       await api.delete(`/api/properties/${propertyId}`);
-      alert('موڵکەکە بە سەرکەوتوویی سڕایەوە.');
+      alert(tr('موڵکەکە بە سەرکەوتوویی سڕایەوە.', 'تم حذف العقار بنجاح.', 'Property deleted successfully.'));
       navigate('/dashboard/properties');
     } catch (err) {
-      alert('سڕینەوەی موڵکەکە سەرکەوتوو نەبوو.');
+      alert(tr('سڕینەوەی موڵکەکە سەرکەوتوو نەبوو.', 'فشل حذف العقار.', 'Failed to delete property.'));
     } finally {
       setDeleting(false);
     }
@@ -276,7 +288,9 @@ export function EditPropertyPage() {
             <BackIcon className="h-5 w-5" />
           </Link>
           <div>
-            <span className="text-xs font-semibold text-gold-500">کۆدی موڵک: {code}</span>
+            <span className="text-xs font-semibold text-gold-500">
+              {tr('کۆدی موڵک:', 'رمز العقار:', 'Property Code:')} {code}
+            </span>
             <h1 className="text-xl font-bold text-royal-100">{t.submit.editTitle}</h1>
           </div>
         </div>
@@ -288,7 +302,7 @@ export function EditPropertyPage() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-royal-700 bg-royal-800/50 px-3 py-1.5 text-xs text-royal-300 hover:text-gold-300 transition"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            <span>بینین لە پەڕە</span>
+            <span>{tr('بینین لە پەڕە', 'عرض الصفحة', 'View Listing')}</span>
           </Link>
           {profile?.role === 'ADMIN' ? (
             <button
@@ -330,7 +344,13 @@ export function EditPropertyPage() {
                 clearApiCache('/api/properties');
                 setPendingChanges(null);
                 setForm((prev) => ({ ...prev, status: 'APPROVED' }));
-                setMessage('گۆڕانکارییەکان پەسەند کران و موڵکەکە هاتەوە سەرەوە!');
+                setMessage(
+                  tr(
+                    'گۆڕانکارییەکان پەسەند کران و موڵکەکە هاتەوە سەرەوە!',
+                    'تمت الموافقة على التعديلات وتم رفع العقار للأعلى!',
+                    'Changes approved and property bumped to top!'
+                  )
+                );
                 setMessageIsError(false);
               } finally {
                 setApprovingChanges(false);
@@ -345,7 +365,11 @@ export function EditPropertyPage() {
         <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-200">
           <Clock className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
           <span>
-            موڵکەکەت بە زانیارییەکانی پێشووی بەردەوام دەبێت لە پیشاندان تا گۆڕانکارییەکان لەلایەن نووسینگەوە پەسەند دەکرێن؛ دوای پەسەندکردن زانیارییەکانی نوێ دەبێتەوە و دەچێتە سەرەوە.
+            {tr(
+              'موڵکەکەت بە زانیارییەکانی پێشووی بەردەوام دەبێت لە پیشاندان تا گۆڕانکارییەکان لەلایەن نووسینگەوە پەسەند دەکرێن؛ دوای پەسەندکردن زانیارییەکانی نوێ دەبێتەوە و دەچێتە سەرەوە.',
+              'سيستمر عرض عقارك بالمعلومات السابقة حتى تتم الموافقة على التعديلات من قِبل المكتب؛ وبعد الموافقة سيتم تحديثه ورفعه للأعلى.',
+              'Your property stays visible with its previous details until the office approves your edits; once approved, it updates and moves to the top.'
+            )}
           </span>
         </div>
       )}
@@ -370,14 +394,14 @@ export function EditPropertyPage() {
                 </select>
               </div>
               <div>
-                <label className="filter-label text-gold-400">جۆری دراو</label>
+                <label className="filter-label text-gold-400">{tr('جۆری دراو', 'العملة', 'Currency')}</label>
                 <select
                   className="input-luxury mt-1 border-gold-500/40"
                   value={form.currency}
                   onChange={(e) => setForm({ ...form, currency: e.target.value as any })}
                 >
-                  <option value="USD">دۆلار ($ USD)</option>
-                  <option value="IQD">دیناری عێراقی (IQD)</option>
+                  <option value="USD">{tr('دۆلار ($ USD)', 'دولار ($ USD)', 'US Dollar ($ USD)')}</option>
+                  <option value="IQD">{tr('دیناری عێراقی (IQD)', 'دينار عراقي (IQD)', 'Iraqi Dinar (IQD)')}</option>
                 </select>
               </div>
             </div>
@@ -387,11 +411,11 @@ export function EditPropertyPage() {
         {/* Code (Admin only) */}
         {isAdmin && (
           <div>
-            <label className="filter-label">کۆدی موڵک</label>
+            <label className="filter-label">{t.filters.code}</label>
             <input
               type="text"
               className="input-luxury mt-1 mb-4"
-              placeholder="کۆدی موڵک"
+              placeholder={t.filters.code}
               required
               value={form.code}
               onChange={(e) => setForm({ ...form, code: e.target.value })}
@@ -400,7 +424,7 @@ export function EditPropertyPage() {
         )}
 
         <div>
-          <label className="filter-label">وەسفی موڵک</label>
+          <label className="filter-label">{t.submit.descriptionPlaceholder}</label>
           <textarea
             className="input-luxury mt-1 min-h-[140px]"
             placeholder={t.submit.descriptionPlaceholder}
@@ -445,7 +469,7 @@ export function EditPropertyPage() {
         {/* Area & Price */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="filter-label">ڕووبەر (مەتر دووجا m²)</label>
+            <label className="filter-label">{t.submit.areaPlaceholder}</label>
             <input
               type="text"
               inputMode="decimal"
@@ -457,7 +481,7 @@ export function EditPropertyPage() {
             />
           </div>
           <div>
-            <label className="filter-label">نرخ</label>
+            <label className="filter-label">{t.filters.priceShort}</label>
             <input
               type="text"
               inputMode="decimal"
@@ -620,7 +644,9 @@ export function EditPropertyPage() {
 
         {/* Map Location */}
         <div>
-          <label className="filter-label mb-2 block">دیاریکردنی شوێن لەسەر نەخشە</label>
+          <label className="filter-label mb-2 block">
+            {tr('دیاریکردنی شوێن لەسەر نەخشە', 'تحديد الموقع على الخريطة', 'Set Location on Map')}
+          </label>
           <LocationPicker
             latitude={form.latitude}
             longitude={form.longitude}
@@ -633,7 +659,9 @@ export function EditPropertyPage() {
           <div className="rounded-xl border border-royal-800/80 bg-royal-950/40 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <label className="filter-label text-gold-400">{t.submit.existingImages}</label>
-              <span className="text-xs text-royal-400">{formatNum(existingImages.length)} وێنە</span>
+              <span className="text-xs text-royal-400">
+                {formatNum(existingImages.length)} {tr('وێنە', 'صور', 'photos')}
+              </span>
             </div>
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
               {existingImages.map((imgUrl, index) => (
@@ -646,7 +674,7 @@ export function EditPropertyPage() {
                     type="button"
                     onClick={() => removeExistingImage(index)}
                     className="absolute top-1.5 end-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-red-600/80 text-white hover:bg-red-500 transition shadow"
-                    title="سڕینەوەی ئەم وێنەیە"
+                    title={t.submit.removeImage}
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -680,7 +708,9 @@ export function EditPropertyPage() {
 
         {/* Upload New Additional Images */}
         <div className="rounded-xl border border-royal-800/80 bg-royal-950/40 p-4 space-y-2">
-          <label className="filter-label block text-gold-400">زیادکردنی وێنەی نوێ</label>
+          <label className="filter-label block text-gold-400">
+            {tr('زیادکردنی وێنەی نوێ', 'إضافة صور جديدة', 'Add New Photos')}
+          </label>
           <PropertyImageUpload
             files={newImageFiles}
             onChange={(files) => setNewImageFiles(files)}
@@ -690,7 +720,7 @@ export function EditPropertyPage() {
 
         {/* Video Link */}
         <div>
-          <label className="filter-label">بەستەری ڤیدیۆ (Reels, TikTok, YouTube, Facebook)</label>
+          <label className="filter-label">{t.submit.videoPlaceholder}</label>
           <input
             className="input-luxury mt-1"
             placeholder={t.submit.videoPlaceholder}
@@ -738,7 +768,7 @@ export function EditPropertyPage() {
             to={isAdmin ? `/property/${code}` : '/my-properties'}
             className="btn-outline-gold px-6 flex items-center justify-center"
           >
-            پاشگەزبوونەوە
+            {tr('پاشگەزبوونەوە', 'إلغاء', 'Cancel')}
           </Link>
         </div>
       </form>
@@ -746,9 +776,17 @@ export function EditPropertyPage() {
       <TeamContactModal
         isOpen={showDeleteContactModal}
         onClose={() => setShowDeleteContactModal(false)}
-        headerTitle="سڕینەوەی موڵک — تیمی فرۆشتن"
-        notice="بۆ سڕینەوەی موڵکەکەت پێویستە پەیوەندی بە ژمارە تەلەفۆنەکانی تیمی فرۆشتنەوە بکەیت."
-        title={`داواکاری سڕینەوەی موڵکی #${form.code || code}`}
+        headerTitle={tr('سڕینەوەی موڵک — تیمی فرۆشتن', 'حذف العقار — فريق المبيعات', 'Delete Property — Sales Team')}
+        notice={tr(
+          'بۆ سڕینەوەی موڵکەکەت پێویستە پەیوەندی بە ژمارە تەلەفۆنەکانی تیمی فرۆشتنەوە بکەیت.',
+          'لحذف عقارك يجب التواصل مع أرقام هواتف فريق المبيعات.',
+          'To delete your property, please contact our sales team.'
+        )}
+        title={tr(
+          `داواکاری سڕینەوەی موڵکی #${form.code || code}`,
+          `طلب حذف العقار #${form.code || code}`,
+          `Request to delete property #${form.code || code}`
+        )}
       />
     </div>
   );

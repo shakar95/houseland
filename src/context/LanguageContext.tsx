@@ -24,6 +24,8 @@ type LanguageContextValue = {
   formatNum: (value: number, options?: Intl.NumberFormatOptions) => string;
   /** Convert any Western digits in a string to localized digits. */
   localizeDigits: (value: number | string) => string;
+  /** Quick 3-language inline selector (ku, ar, en). */
+  tr: (ku: string, ar: string, en: string) => string;
 };
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
@@ -60,6 +62,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     [lang],
   );
 
+  const tr = useCallback(
+    (ku: string, ar: string, en: string) => (lang === 'en' ? en : lang === 'ar' ? ar : ku),
+    [lang],
+  );
+
   const value = useMemo<LanguageContextValue>(
     () => ({
       lang,
@@ -72,8 +79,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       rtl,
       formatNum,
       localizeDigits,
+      tr,
     }),
-    [lang, setLang, t, rtl, formatNum, localizeDigits],
+    [lang, setLang, t, rtl, formatNum, localizeDigits, tr],
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;

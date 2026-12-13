@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { parseVideoLink, type VideoAspect } from '@/lib/videoEmbed';
 import { ExternalLink } from 'lucide-react';
 import { getResolvedVideoUrl, prefetchPropertyVideo } from '@/lib/videoPrefetch';
+import { useLanguage } from '@/context/LanguageContext';
 
 type Props = {
   url: string;
@@ -11,6 +12,7 @@ type Props = {
 };
 
 export function VideoEmbed({ url, aspect = 'video', className, autoPlay = false }: Props) {
+  const { tr } = useLanguage();
   const [currentUrl, setCurrentUrl] = useState(() => getResolvedVideoUrl(url) || url);
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export function VideoEmbed({ url, aspect = 'video', className, autoPlay = false 
         className="inline-flex items-center gap-2 rounded-xl bg-royal-800/80 px-4 py-2 text-sm text-gold-400 hover:text-gold-300 transition"
       >
         <ExternalLink className="h-4 w-4" />
-        <span>Watch video</span>
+        <span>{tr('سەیرکردنی ڤیدیۆ', 'مشاهدة الفيديو', 'Watch video')}</span>
       </a>
     );
   }
@@ -53,7 +55,7 @@ export function VideoEmbed({ url, aspect = 'video', className, autoPlay = false 
           className="absolute top-3 end-3 z-30 pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-royal-950/90 px-3 py-1.5 text-xs font-semibold text-white shadow-md backdrop-blur-md border border-white/25 hover:bg-[#1877F2] hover:border-[#1877F2] transition-all"
         >
           <ExternalLink className="h-3.5 w-3.5 text-gold-400" />
-          <span>سەیرکردن لە فەیسبووک</span>
+          <span>{tr('سەیرکردن لە فەیسبووک', 'المشاهدة على فيسبوك', 'Watch on Facebook')}</span>
         </a>
       )}
     </div>

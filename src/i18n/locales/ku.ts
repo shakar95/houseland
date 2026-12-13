@@ -168,7 +168,7 @@ const ku: TranslationDict = {
   submit: {
     pageTitle: 'تۆمارکردنی موڵک',
     signInTitle: 'بۆ تۆمارکردن بچۆرە ژوورەوە',
-    signInDesc: 'بە گووگڵ خۆت تۆمار بکە و موڵکەکەت بنێرە بۆ پێداچوونەوە.',
+    signInDesc: 'بە گووگڵ یان ئەپڵ خۆت تۆمار بکە و موڵکەکەت بنێرە بۆ پێداچوونەوە.',
     continueGoogle: 'بەردەوام بە لەگەڵ گووگڵ',
     continueApple: 'بەردەوام بە لەگەڵ ئەپڵ (Apple)',
     intro: 'موڵکەکە تا پەسەندکردن نهێنی دەمێنێت. تەنها ژمارەی ئەجەنس پیشان دەدرێت.',
@@ -206,7 +206,7 @@ const ku: TranslationDict = {
     uploadingImages: 'ئەپلۆدی وێنەکان...',
     imageRequired: 'لانیکەم یەک وێنە پێویستە',
     imageOrVideoRequired: 'لانیکەم یەک وێنە یان لینکی ڤیدۆ پێویستە',
-    imageTooLarge: 'وێنە زۆر گەورەیە (حداکثر ١٥MB)',
+    imageTooLarge: 'وێنە زۆر گەورەیە (لانیزۆر ١٥MB)',
     imageLimit: 'زۆرترین ٨ وێنە دەتوانیت زیاد بکەیت',
     storageNotConfigured: 'Supabase Storage رێکنەخراوە — VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY پشکنین بکە',
     storageBucketMissing: 'Bucketی property-images لە Supabase دروست نەکراوە — supabase/storage.sql جێبەجێ بکە',

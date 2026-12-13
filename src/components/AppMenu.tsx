@@ -41,7 +41,7 @@ function getInitials(name: string) {
 
 export function AppMenu({ className = '' }: { className?: string }) {
   const { profile } = useAuth();
-  const { lang, setLang, t } = useLanguage();
+  const { lang, setLang, t, tr } = useLanguage();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -234,7 +234,7 @@ export function AppMenu({ className = '' }: { className?: string }) {
                       }`}
                     >
                       <Building2 className="h-4 w-4 shrink-0" />
-                      موڵکەکانم
+                      {tr('موڵکەکانم', 'عقاراتي', 'My Properties')}
                     </Link>
                   )}
 
@@ -283,7 +283,7 @@ export function AppMenu({ className = '' }: { className?: string }) {
                           className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-400/90 transition hover:bg-red-950/50 hover:text-red-300"
                         >
                           <Trash2 className="h-4 w-4 shrink-0" />
-                          سڕینەوەی ئەکاونت
+                          {tr('سڕینەوەی ئەکاونت', 'حذف الحساب', 'Delete Account')}
                         </button>
                       )}
                     </>
@@ -306,7 +306,7 @@ export function AppMenu({ className = '' }: { className?: string }) {
                   <>
                     <div className="my-4 border-t border-royal-800" />
                     <p className="px-1 mb-2 text-[10px] font-semibold uppercase tracking-wide text-royal-500">
-                      سۆشیال میدیا
+                      {tr('سۆشیال میدیا', 'وسائل التواصل', 'Social Media')}
                     </p>
                     <SocialLinksBar links={socialLinks} compact />
                   </>

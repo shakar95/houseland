@@ -178,7 +178,8 @@ export function QuickAddNeighborhoodModal({ initialQuery = '', onClose, onCreate
             onClick={onClose}
             disabled={saving}
             className="rounded-lg p-1.5 text-royal-400 hover:bg-royal-800 hover:text-white"
-            aria-label="Close"
+            aria-label={labels.cancel}
+            data-close-modal
           >
             <X className="h-5 w-5" />
           </button>

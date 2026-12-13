@@ -168,7 +168,7 @@ const en: TranslationDict = {
   submit: {
     pageTitle: 'Submit Property',
     signInTitle: 'Sign in to Submit',
-    signInDesc: 'Use Google to register and submit your property for review.',
+    signInDesc: 'Use Google or Apple to register and submit your property for review.',
     continueGoogle: 'Continue with Google',
     continueApple: 'Continue with Apple',
     intro: 'Listings stay private until approved. Only agency contact numbers will be shown.',

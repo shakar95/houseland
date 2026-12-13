@@ -39,7 +39,7 @@ const STAGES = [
 ] as const;
 
 export function CrmPage() {
-  const { lang, rtl } = useLanguage();
+  const { lang, rtl, tr, enumLabel, formatNum } = useLanguage();
   const [entries, setEntries] = useState<CrmEntry[]>([]);
   const [inventory, setInventory] = useState<Property[]>([]);
   const [agency, setAgency] = useState<AgencySettings | null>(null);
@@ -221,7 +221,7 @@ export function CrmPage() {
       setShowAddContactModal(false);
       setContactForm({ customerName: '', phone: '' });
     } catch {
-      alert('نەتوانرا کۆنتاکتەکە تۆمار بکرێت');
+      alert(tr('نەتوانرا کۆنتاکتەکە تۆمار بکرێت', 'تعذر حفظ جهة الاتصال', 'Failed to save contact'));
     }
   };
 
@@ -231,7 +231,7 @@ export function CrmPage() {
     const cName = inlineContactName.trim();
     const cPhone = inlineContactPhone.trim();
     if (!cName || !cPhone) {
-      alert('تکایە ناو و ژمارەی مۆبایل بنووسە');
+      alert(tr('تکایە ناو و ژمارەی مۆبایل بنووسە', 'يرجى إدخال الاسم ورقم الهاتف', 'Please enter name and phone number'));
       return;
     }
     setSavingInlineContact(true);
@@ -261,7 +261,7 @@ export function CrmPage() {
       setInlineContactPhone('');
       setContactSearchInLead('');
     } catch {
-      alert('نەتوانرا کۆنتاکتەکە تۆمار بکرێت');
+      alert(tr('نەتوانرا کۆنتاکتەکە تۆمار بکرێت', 'تعذر حفظ جهة الاتصال', 'Failed to save contact'));
     } finally {
       setSavingInlineContact(false);
     }
@@ -313,7 +313,11 @@ export function CrmPage() {
     const phone = (leadSelectedContact?.phone || form.phone).trim();
 
     if (!customerName || !phone) {
-      alert('تکایە سەرەتا کۆنتاکتێک لە لیست هەڵبژێرە یان کۆنتاکتێکی نوێ لێرە تۆمار بکە');
+      alert(tr(
+        'تکایە سەرەتا کۆنتاکتێک لە لیست هەڵبژێرە یان کۆنتاکتێکی نوێ لێرە تۆمار بکە',
+        'يرجى اختيار جهة اتصال من القائمة أو إضافة واحدة جديدة أولاً',
+        'Please select a contact from the list or create a new one first',
+      ));
       return;
     }
 
@@ -350,7 +354,7 @@ export function CrmPage() {
         propertyTypeInterest: 'HOUSE',
       });
     } catch {
-      alert('نەتوانرا کڕیارەکە تۆمار بکرێت');
+      alert(tr('نەتوانرا کڕیارەکە تۆمار بکرێت', 'تعذر حفظ العميل', 'Failed to save lead'));
     }
   };
 
@@ -368,7 +372,7 @@ export function CrmPage() {
 
   // Delete client lead / request
   const handleDeleteLead = async (id: string) => {
-    if (!window.confirm('دڵنیایت لە سڕینەوەی ئەم داواکارییە؟')) return;
+    if (!window.confirm(tr('دڵنیایت لە سڕینەوەی ئەم داواکارییە؟', 'هل أنت متأكد من حذف هذا الطلب؟', 'Are you sure you want to delete this lead?'))) return;
     setEntries((prev) => prev.filter((item) => item.id !== id));
 
     try {
@@ -393,7 +397,11 @@ export function CrmPage() {
     phone: string;
     propertiesOwned?: string[];
   }) => {
-    if (!window.confirm(`دڵنیایت لە سڕینەوەی کۆنتاکتی "${contact.name}"؟ هەموو تۆمار و داواکارییەکانی دەسڕدرێنەوە.`)) return;
+    if (!window.confirm(tr(
+      `دڵنیایت لە سڕینەوەی کۆنتاکتی "${contact.name}"؟ هەموو تۆمار و داواکارییەکانی دەسڕدرێنەوە.`,
+      `هل أنت متأكد من حذف جهة الاتصال "${contact.name}"؟ سيتم حذف جميع سجلاته وطلباته.`,
+      `Are you sure you want to delete contact "${contact.name}"? All their entries and leads will be deleted.`,
+    ))) return;
 
     const targetPhone = contact.phone.trim();
     const matchingEntries = entries.filter((e) => e.phone?.trim() === targetPhone);
@@ -489,7 +497,9 @@ export function CrmPage() {
     }
 
     if (type === 'staff_notify') {
-      const budgetStr = entry.budget ? `$${formatPrice(entry.budget, 'USD', lang)}` : 'دیارینەکراو';
+      const budgetStr = entry.budget
+        ? `$${formatPrice(entry.budget, 'USD', lang)}`
+        : tr('دیارینەکراو', 'غير محدد', 'Unspecified');
       if (lang === 'ar') {
         return `تنبيه لفريق Houseland: العميل ${name} (هاتف: ${phone}) لديه طلب عقار بميزانية ${budgetStr}. تم العثور على هذا العقار المطابق: كود #${propCode} (${propTitle}) - ${propLink} يرجى المتابعة والتواصل معه.`;
       }
@@ -578,7 +588,7 @@ export function CrmPage() {
               }`}
             >
               <Kanban className="h-3.5 w-3.5" />
-              <span className="hidden xs:inline">بۆرد</span>
+              <span className="hidden xs:inline">{tr('بۆرد', 'لوحة', 'Board')}</span>
             </button>
             <button
               type="button"
@@ -588,7 +598,7 @@ export function CrmPage() {
               }`}
             >
               <List className="h-3.5 w-3.5" />
-              <span className="hidden xs:inline">لیست</span>
+              <span className="hidden xs:inline">{tr('لیست', 'قائمة', 'List')}</span>
             </button>
             <button
               type="button"
@@ -598,9 +608,9 @@ export function CrmPage() {
               }`}
             >
               <Users className="h-3.5 w-3.5" />
-              <span>کۆنتاکتەکان</span>
+              <span>{tr('کۆنتاکتەکان', 'جهات الاتصال', 'Contacts')}</span>
               <span className="rounded-full bg-royal-800/90 px-1.5 py-0.2 text-[10px] font-bold text-gold-400">
-                {contactsList.length}
+                {formatNum(contactsList.length)}
               </span>
             </button>
           </div>
@@ -610,7 +620,7 @@ export function CrmPage() {
             onClick={loadData}
             disabled={loading}
             className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-royal-700 bg-royal-900/80 text-royal-200 transition hover:border-gold-500/50 hover:text-gold-300 active:scale-95 disabled:opacity-50"
-            title="نوێکردنەوە"
+            title={tr('نوێکردنەوە', 'تحديث', 'Refresh')}
           >
             <RotateCw className={`h-4 w-4 ${loading ? 'animate-spin text-gold-400' : ''}`} />
           </button>
@@ -623,10 +633,10 @@ export function CrmPage() {
               setShowAddContactModal(true);
             }}
             className="inline-flex items-center gap-1.5 rounded-xl border border-royal-700 bg-royal-900/80 px-2.5 py-2 sm:px-3.5 sm:py-2.5 text-xs font-semibold text-royal-200 transition hover:border-gold-500/50 hover:text-gold-300 active:scale-95"
-            title="تۆمارکردنی خێرای کۆنتاکت بە تەنها ناو و تەلەفۆن"
+            title={tr('تۆمارکردنی خێرای کۆنتاکت بە تەنها ناو و تەلەفۆن', 'إضافة سريعة لجهة اتصال بالاسم والهاتف فقط', 'Quick add contact with name and phone only')}
           >
             <BookUser className="h-4 w-4 text-gold-400" />
-            <span className="hidden sm:inline">کۆنتاکتی نوێ</span>
+            <span className="hidden sm:inline">{tr('کۆنتاکتی نوێ', 'جهة اتصال جديدة', 'New Contact')}</span>
           </button>
 
           {/* Add New Request / Lead */}
@@ -654,7 +664,7 @@ export function CrmPage() {
             className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl bg-gradient-to-r from-gold-400 to-gold-600 px-3 py-2 sm:px-4 sm:py-2.5 text-xs font-bold text-royal-950 shadow-md shadow-gold-500/20 transition hover:brightness-105 active:scale-95 shrink-0"
           >
             <UserPlus className="h-4 w-4" />
-            <span>داواکاری نوێ</span>
+            <span>{tr('داواکاری نوێ', 'طلب جديد', 'New Lead')}</span>
           </button>
         </div>
       </div>
@@ -662,28 +672,28 @@ export function CrmPage() {
       {/* Summary KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         <div className="rounded-2xl border border-royal-800/80 bg-gradient-to-br from-royal-900/60 to-royal-950/80 p-3 sm:p-3.5 shadow-sm min-w-0">
-          <span className="text-xs font-medium text-royal-300 truncate block">سەرجەم موشتەرییەکان</span>
-          <p className="mt-2 text-2xl font-black text-white">{entries.length}</p>
+          <span className="text-xs font-medium text-royal-300 truncate block">{tr('سەرجەم موشتەرییەکان', 'إجمالي العملاء', 'Total Clients')}</span>
+          <p className="mt-2 text-2xl font-black text-white">{formatNum(entries.length)}</p>
         </div>
 
         <div className="rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-950/30 to-royal-950/80 p-3 sm:p-3.5 shadow-sm min-w-0">
-          <span className="text-xs font-medium text-blue-300 truncate block">کڕیار و داواکاری</span>
+          <span className="text-xs font-medium text-blue-300 truncate block">{tr('کڕیار و داواکاری', 'المشترون والطلبات', 'Buyers & Tenants')}</span>
           <p className="mt-2 text-2xl font-black text-blue-400">
-            {entries.filter((e) => getClientRole(e) === 'BUYER' || getClientRole(e) === 'TENANT').length}
+            {formatNum(entries.filter((e) => getClientRole(e) === 'BUYER' || getClientRole(e) === 'TENANT').length)}
           </p>
         </div>
 
         <div className="rounded-2xl border border-purple-500/30 bg-gradient-to-br from-purple-950/30 to-royal-950/80 p-3 sm:p-3.5 shadow-sm min-w-0">
-          <span className="text-xs font-medium text-purple-300 truncate block">فرۆشیار و خاوەن موڵک</span>
+          <span className="text-xs font-medium text-purple-300 truncate block">{tr('فرۆشیار و خاوەن موڵک', 'البائعون والملاك', 'Sellers & Landlords')}</span>
           <p className="mt-2 text-2xl font-black text-purple-400">
-            {entries.filter((e) => getClientRole(e) === 'SELLER' || getClientRole(e) === 'LANDLORD').length}
+            {formatNum(entries.filter((e) => getClientRole(e) === 'SELLER' || getClientRole(e) === 'LANDLORD').length)}
           </p>
         </div>
 
         <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/30 to-royal-950/80 p-3 sm:p-3.5 shadow-sm min-w-0">
-          <span className="text-xs font-medium text-emerald-300 truncate block">گرێبەستی سەرکەوتوو</span>
+          <span className="text-xs font-medium text-emerald-300 truncate block">{tr('گرێبەستی سەرکەوتوو', 'الصفقات الناجحة', 'Closed Deals')}</span>
           <p className="mt-2 text-2xl font-black text-emerald-400">
-            {entries.filter((e) => e.status === 'CLOSED').length}
+            {formatNum(entries.filter((e) => e.status === 'CLOSED').length)}
           </p>
         </div>
       </div>
@@ -698,7 +708,7 @@ export function CrmPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="گەڕان بەپێی ناو، ژمارەی مۆبایل، تێبینی..."
+              placeholder={tr('گەڕان بەپێی ناو، ژمارەی مۆبایل، تێبینی...', 'البحث بالاسم، رقم الهاتف، ملاحظات...', 'Search by name, phone, notes...')}
               className="w-full rounded-xl border border-royal-700/80 bg-royal-950/80 py-2.5 ps-9 pe-3 text-xs text-white placeholder:text-royal-500 focus:border-gold-400 focus:outline-none"
             />
           </div>
@@ -709,11 +719,11 @@ export function CrmPage() {
             onChange={(e) => setRoleFilter(e.target.value as any)}
             className="rounded-xl border border-royal-700/80 bg-royal-950/80 px-3 py-2.5 text-xs text-royal-200 focus:border-gold-400 focus:outline-none"
           >
-            <option value="ALL">هەموو ڕۆڵەکان (All Roles)</option>
-            <option value="BUYER">کڕیار (Buyer)</option>
-            <option value="SELLER">فرۆشیار / خاوەن موڵک (Seller)</option>
-            <option value="TENANT">کرێچی (Tenant)</option>
-            <option value="LANDLORD">خاوەن موڵکی کرێ (Landlord)</option>
+            <option value="ALL">{tr('هەموو ڕۆڵەکان', 'جميع الأدوار', 'All Roles')}</option>
+            <option value="BUYER">{tr('کڕیار', 'مشتري', 'Buyer')}</option>
+            <option value="SELLER">{tr('فرۆشیار / خاوەن موڵک', 'بائع / مالك', 'Seller')}</option>
+            <option value="TENANT">{tr('کرێچی', 'مستأجر', 'Tenant')}</option>
+            <option value="LANDLORD">{tr('خاوەن موڵکی کرێ', 'مالك عقار للإيجار', 'Landlord')}</option>
           </select>
 
           {/* Stage Filter */}
@@ -722,12 +732,12 @@ export function CrmPage() {
             onChange={(e) => setStageFilter(e.target.value)}
             className="rounded-xl border border-royal-700/80 bg-royal-950/80 px-3 py-2.5 text-xs text-royal-200 focus:border-gold-400 focus:outline-none"
           >
-            <option value="ALL">هەموو قۆناغەکان (All Stages)</option>
-            <option value="LEAD">نوێ (Lead)</option>
-            <option value="CONTACTED">پەیوەندیکراو (Contacted)</option>
-            <option value="VIEWING">بینینی موڵک (Viewing)</option>
-            <option value="OFFER">پێشکەشکردنی نرخ (Offer)</option>
-            <option value="CLOSED">گرێبەست (Closed Deal)</option>
+            <option value="ALL">{tr('هەموو قۆناغەکان', 'جميع المراحل', 'All Stages')}</option>
+            {STAGES.map((st) => (
+              <option key={st.id} value={st.id}>
+                {lang === 'ar' ? st.labelAr : lang === 'en' ? st.labelEn : st.labelKu}
+              </option>
+            ))}
           </select>
         </div>
       </div>
@@ -755,7 +765,7 @@ export function CrmPage() {
                 {/* Stage Lead Cards */}
                 <div className="mt-3 space-y-3">
                   {stageLeads.length === 0 ? (
-                    <div className="py-8 text-center text-[11px] text-royal-500">هیچ کڕیارێک نییە</div>
+                    <div className="py-8 text-center text-[11px] text-royal-500">{tr('هیچ کڕیارێک نییە', 'لا يوجد عملاء', 'No clients')}</div>
                   ) : (
                     stageLeads.map((entry) => {
                       const role = getClientRole(entry);
@@ -786,7 +796,7 @@ export function CrmPage() {
                           {/* Budget & Note */}
                           {entry.budget ? (
                             <div className="text-xs font-bold text-gold-300">
-                              بودجە: ${formatPrice(entry.budget, 'USD', lang)}
+                              {tr('بودجە:', 'الميزانية:', 'Budget:')} ${formatPrice(entry.budget, 'USD', lang)}
                             </div>
                           ) : null}
 
@@ -803,7 +813,7 @@ export function CrmPage() {
                               className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-royal-700 bg-royal-900/60 py-2 text-xs font-semibold text-royal-200 hover:text-white hover:border-royal-600 transition active:scale-95"
                             >
                               <Phone className="h-3.5 w-3.5 text-gold-400" />
-                              <span>تەلەفۆن</span>
+                              <span>{tr('تەلەفۆن', 'اتصال', 'Call')}</span>
                             </a>
 
                             {/* WhatsApp Button with Smart Flow */}
@@ -818,7 +828,7 @@ export function CrmPage() {
                               className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 transition active:scale-95"
                             >
                               <MessageCircle className="h-3.5 w-3.5" />
-                              <span>واتسئاپ</span>
+                              <span>{tr('واتسئاپ', 'واتساب', 'WhatsApp')}</span>
                             </button>
                           </div>
 
@@ -834,7 +844,7 @@ export function CrmPage() {
                               className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-purple-500/30 bg-purple-500/10 py-1.5 text-[11px] font-semibold text-purple-300 hover:bg-purple-500/20 transition"
                             >
                               <Sparkles className="h-3 w-3 text-purple-400" />
-                              <span>پرسیارکردنی دۆخی موڵک (واتسئاپ)</span>
+                              <span>{tr('پرسیارکردنی دۆخی موڵک (واتسئاپ)', 'الاستفسار عن حالة العقار (واتساب)', 'Check property status (WhatsApp)')}</span>
                             </button>
                           )}
 
@@ -843,7 +853,7 @@ export function CrmPage() {
                             <div className="border-t border-royal-800/80 pt-2 space-y-1.5">
                               <span className="text-[10px] font-bold text-royal-400 flex items-center gap-1">
                                 <Building2 className="h-3 w-3 text-gold-400" />
-                                <span>{matches.length} موڵکی هاوشێوە دۆزرایەوە:</span>
+                                <span>{formatNum(matches.length)} {tr('موڵکی هاوشێوە دۆزرایەوە:', 'عقارات مطابقة:', 'matching properties found:')}</span>
                               </span>
 
                               <div className="space-y-1">
@@ -863,11 +873,11 @@ export function CrmPage() {
                                         setCustomMsgText(text);
                                         setActiveMessageModal({ entry, type: 'buyer_match', property: mProp });
                                       }}
-                                      title="ناردنی موڵک بە واتسئاپ بۆ کڕیار"
+                                      title={tr('ناردنی موڵک بە واتسئاپ بۆ کڕیار', 'إرسال العقار للعميل عبر واتساب', 'Send property to buyer via WhatsApp')}
                                       className="flex items-center gap-1 rounded bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/30 transition"
                                     >
                                       <Send className="h-2.5 w-2.5" />
-                                      <span>ناردن</span>
+                                      <span>{tr('ناردن', 'إرسال', 'Send')}</span>
                                     </button>
                                   </div>
                                 ))}
@@ -889,13 +899,13 @@ export function CrmPage() {
                                 }}
                                 className="flex items-center gap-1 text-gold-400 font-semibold hover:text-gold-300 transition"
                               >
-                                <span>قۆناغی دواتر</span>
+                                <span>{tr('قۆناغی دواتر', 'المرحلة التالية', 'Next Stage')}</span>
                                 <NextStageIcon className="h-3 w-3" />
                               </button>
                             ) : (
                               <span className="text-emerald-400 font-semibold flex items-center gap-1">
                                 <CheckCircle2 className="h-3 w-3" />
-                                <span>تەواوکراو</span>
+                                <span>{tr('تەواوکراو', 'مكتمل', 'Completed')}</span>
                               </span>
                             )}
 
@@ -903,7 +913,7 @@ export function CrmPage() {
                               type="button"
                               onClick={() => handleDeleteLead(entry.id)}
                               className="text-royal-500 hover:text-red-400 transition"
-                              title="سڕینەوە"
+                              title={tr('سڕینەوە', 'حذف', 'Delete')}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -925,13 +935,13 @@ export function CrmPage() {
           <table className="w-full text-start text-xs min-w-[650px]">
             <thead className="border-b border-royal-800/80 bg-royal-950/70 text-royal-400 font-semibold uppercase">
               <tr>
-                <th className="py-3 px-4">ناوی کڕیار</th>
-                <th className="py-3 px-3">مۆبایل</th>
-                <th className="py-3 px-3">ڕۆڵ</th>
-                <th className="py-3 px-3">بودجە</th>
-                <th className="py-3 px-3">قۆناغی ئێستا</th>
-                <th className="py-3 px-4">موڵکی هاوشێوە</th>
-                <th className="py-3 px-4 text-center">کردارەکان</th>
+                <th className="py-3 px-4">{tr('ناوی کڕیار', 'اسم العميل', 'Client Name')}</th>
+                <th className="py-3 px-3">{tr('مۆبایل', 'الهاتف', 'Phone')}</th>
+                <th className="py-3 px-3">{tr('ڕۆڵ', 'الدور', 'Role')}</th>
+                <th className="py-3 px-3">{tr('بودجە', 'الميزانية', 'Budget')}</th>
+                <th className="py-3 px-3">{tr('قۆناغی ئێستا', 'المرحلة الحالية', 'Current Stage')}</th>
+                <th className="py-3 px-4">{tr('موڵکی هاوشێوە', 'عقارات مطابقة', 'Matching Properties')}</th>
+                <th className="py-3 px-4 text-center">{tr('کردارەکان', 'الإجراءات', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-royal-800/50">
@@ -986,7 +996,7 @@ export function CrmPage() {
                         <a
                           href={`tel:${entry.phone}`}
                           className="flex h-7 w-7 items-center justify-center rounded-lg border border-royal-700 bg-royal-900 text-royal-300 hover:text-white"
-                          title="تەلەفۆن"
+                          title={tr('تەلەفۆن', 'اتصال', 'Call')}
                         >
                           <Phone className="h-3.5 w-3.5 text-gold-400" />
                         </a>
@@ -999,7 +1009,7 @@ export function CrmPage() {
                             setActiveMessageModal({ entry, type: msgType });
                           }}
                           className="flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
-                          title="واتسئاپ"
+                          title={tr('واتسئاپ', 'واتساب', 'WhatsApp')}
                         >
                           <MessageCircle className="h-3.5 w-3.5" />
                         </button>
@@ -1007,7 +1017,7 @@ export function CrmPage() {
                           type="button"
                           onClick={() => handleDeleteLead(entry.id)}
                           className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-500/30 bg-red-950/40 text-red-400 hover:bg-red-900/60"
-                          title="سڕینەوە"
+                          title={tr('سڕینەوە', 'حذف', 'Delete')}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1029,9 +1039,13 @@ export function CrmPage() {
             <div className="flex items-center gap-2">
               <Users className="h-5 w-5 text-gold-400" />
               <div>
-                <h2 className="text-sm font-bold text-white">بەشی کۆنتاکتەکان (Contacts Directory)</h2>
+                <h2 className="text-sm font-bold text-white">{tr('بەشی کۆنتاکتەکان (Contacts Directory)', 'دليل جهات الاتصال (Contacts Directory)', 'Contacts Directory')}</h2>
                 <p className="text-xs text-royal-300">
-                  سەرجەم ناونیشان و ژمارەی تەلەفۆنەکانی تۆمارکراو ({contactsList.length} کۆنتاکت)
+                  {tr(
+                    `سەرجەم ناونیشان و ژمارەی تەلەفۆنەکانی تۆمارکراو (${formatNum(contactsList.length)} کۆنتاکت)`,
+                    `جميع الأسماء وأرقام الهواتف المسجلة (${formatNum(contactsList.length)} جهة اتصال)`,
+                    `All saved names and phone numbers (${formatNum(contactsList.length)} contacts)`,
+                  )}
                 </p>
               </div>
             </div>
@@ -1045,23 +1059,27 @@ export function CrmPage() {
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gold-400 to-gold-600 px-4 py-2 text-xs font-bold text-royal-950 shadow-md shadow-gold-500/20 hover:brightness-105 active:scale-95 transition"
             >
               <BookUser className="h-4 w-4" />
-              <span>زیادکردنی کۆنتاکت (ناو و تەلەفۆن)</span>
+              <span>{tr('زیادکردنی کۆنتاکت (ناو و تەلەفۆن)', 'إضافة جهة اتصال (الاسم والهاتف)', 'Add Contact (Name & Phone)')}</span>
             </button>
           </div>
 
           {contactsList.length === 0 ? (
             <div className="rounded-3xl border border-royal-800 bg-royal-900/30 p-12 text-center space-y-3">
               <Users className="mx-auto h-12 w-12 text-royal-600" />
-              <p className="text-sm font-semibold text-royal-300">هیچ کۆنتاکتێک تۆمار نەکراوە</p>
+              <p className="text-sm font-semibold text-royal-300">{tr('هیچ کۆنتاکتێک تۆمار نەکراوە', 'لا توجد جهات اتصال مسجلة', 'No contacts saved yet')}</p>
               <p className="text-xs text-royal-500 max-w-sm mx-auto">
-                دەتوانیت بە ئاسانی تەنها بە ناو و ژمارەی تەلەفۆن کۆنتاکت تۆمار بکەیت بۆ ئەوەی دواتر لە کاتی داواکاری یان دانانی موڵک بەکاریان بهێنیت.
+                {tr(
+                  'دەتوانیت بە ئاسانی تەنها بە ناو و ژمارەی تەلەفۆن کۆنتاکت تۆمار بکەیت بۆ ئەوەی دواتر لە کاتی داواکاری یان دانانی موڵک بەکاریان بهێنیت.',
+                  'يمكنك تسجيل جهة اتصال بالاسم ورقم الهاتف فقط لاستخدامها لاحقاً عند الطلبات أو إضافة العقارات.',
+                  'You can easily save a contact with name and phone number to use later in leads or listings.',
+                )}
               </p>
               <button
                 type="button"
                 onClick={() => setShowAddContactModal(true)}
                 className="btn-gold text-xs px-4 py-2 mt-2"
               >
-                کۆنتاکتی یەکەم تۆمار بکە
+                {tr('کۆنتاکتی یەکەم تۆمار بکە', 'سجل جهة الاتصال الأولى', 'Add First Contact')}
               </button>
             </div>
           ) : (
@@ -1098,7 +1116,7 @@ export function CrmPage() {
                         </div>
 
                         <span className="rounded-full bg-royal-800/80 px-2 py-0.5 text-[10px] font-semibold text-royal-300 shrink-0">
-                          {contact.requestCount} تۆمار
+                          {formatNum(contact.requestCount)} {tr('تۆمار', 'سجل', 'entries')}
                         </span>
                       </div>
 
@@ -1111,7 +1129,7 @@ export function CrmPage() {
                               to={`/property/${code}`}
                               className="inline-flex items-center gap-1 rounded-md bg-gold-500/10 border border-gold-500/30 px-2 py-0.5 text-[10px] font-bold text-gold-300 hover:bg-gold-500/20"
                             >
-                              <span>خاوەنی موڵکی #{code}</span>
+                              <span>{tr(`خاوەنی موڵکی #${code}`, `مالك العقار #${code}`, `Owner of #${code}`)}</span>
                             </Link>
                           ))}
                         </div>
@@ -1124,7 +1142,7 @@ export function CrmPage() {
                         <a
                           href={`tel:${contact.phone}`}
                           className="flex h-8 w-8 items-center justify-center rounded-xl border border-royal-700 bg-royal-900 text-royal-300 hover:text-white hover:border-gold-500/50 transition"
-                          title="پەیوەندیکردن"
+                          title={tr('پەیوەندیکردن', 'اتصال', 'Call')}
                         >
                           <Phone className="h-3.5 w-3.5 text-gold-400" />
                         </a>
@@ -1136,7 +1154,7 @@ export function CrmPage() {
                             setActiveMessageModal({ entry: contact.latestEntry, type: 'custom' });
                           }}
                           className="flex h-8 w-8 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/60 transition"
-                          title="واتسئاپ"
+                          title={tr('واتسئاپ', 'واتساب', 'WhatsApp')}
                         >
                           <MessageCircle className="h-3.5 w-3.5" />
                         </button>
@@ -1144,7 +1162,7 @@ export function CrmPage() {
                           type="button"
                           onClick={() => handleDeleteContact(contact)}
                           className="flex h-8 w-8 items-center justify-center rounded-xl border border-red-500/30 bg-red-950/40 text-red-400 hover:bg-red-900/60 transition"
-                          title="سڕینەوەی کۆنتاکت"
+                          title={tr('سڕینەوەی کۆنتاکت', 'حذف جهة الاتصال', 'Delete contact')}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1157,7 +1175,7 @@ export function CrmPage() {
                         className="inline-flex items-center gap-1.5 rounded-xl border border-gold-500/30 bg-gold-500/10 px-3 py-1.5 text-xs font-bold text-gold-300 hover:bg-gold-500/20 hover:text-gold-200 transition"
                       >
                         <UserPlus className="h-3.5 w-3.5" />
-                        <span>داواکاری نوێ</span>
+                        <span>{tr('داواکاری نوێ', 'طلب جديد', 'New Lead')}</span>
                       </button>
                     </div>
                   </div>
@@ -1174,7 +1192,7 @@ export function CrmPage() {
             <div className="flex items-center justify-between border-b border-royal-800 pb-3">
               <div className="flex items-center gap-2">
                 <UserPlus className="h-5 w-5 text-gold-400" />
-                <h3 className="font-display text-lg font-bold text-white">تۆمارکردنی داواکاری / کڕیاری نوێ</h3>
+                <h3 className="font-display text-lg font-bold text-white">{tr('تۆمارکردنی داواکاری / کڕیاری نوێ', 'تسجيل طلب / عميل جديد', 'Add New Lead / Client')}</h3>
               </div>
               <button
                 type="button"
@@ -1191,7 +1209,7 @@ export function CrmPage() {
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-gold-300 flex items-center gap-1.5">
                     <BookUser className="h-4 w-4 text-gold-400" />
-                    <span>کۆنتاکتی موشتەری <span className="text-red-400">*</span></span>
+                    <span>{tr('کۆنتاکتی موشتەری', 'جهة اتصال العميل', 'Client Contact')} <span className="text-red-400">*</span></span>
                   </label>
                   {!leadSelectedContact && !showInlineAddContactInLead && (
                     <button
@@ -1204,7 +1222,7 @@ export function CrmPage() {
                       className="text-[11px] text-gold-400 hover:text-gold-300 font-semibold flex items-center gap-1"
                     >
                       <Plus className="h-3 w-3" />
-                      <span>کۆنتاکتی نوێ</span>
+                      <span>{tr('کۆنتاکتی نوێ', 'جهة اتصال جديدة', 'New Contact')}</span>
                     </button>
                   )}
                 </div>
@@ -1219,7 +1237,7 @@ export function CrmPage() {
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-white text-xs sm:text-sm">{leadSelectedContact.name}</span>
                           <span className="rounded-full bg-emerald-500/20 px-2 py-0.2 text-[9px] font-bold text-emerald-400">
-                            دیاریکراو ✓
+                            {tr('دیاریکراو ✓', 'محدد ✓', 'Selected ✓')}
                           </span>
                         </div>
                         <span className="font-mono text-xs text-gold-300 dir-ltr block mt-0.5">{leadSelectedContact.phone}</span>
@@ -1234,7 +1252,7 @@ export function CrmPage() {
                       className="rounded-lg border border-royal-700 bg-royal-900 px-2.5 py-1 text-[11px] text-royal-300 hover:text-white hover:border-gold-500/40 transition flex items-center gap-1"
                     >
                       <X className="h-3 w-3 text-red-400" />
-                      <span>گۆڕین</span>
+                      <span>{tr('گۆڕین', 'تغيير', 'Change')}</span>
                     </button>
                   </div>
                 ) : showInlineAddContactInLead ? (
@@ -1242,34 +1260,34 @@ export function CrmPage() {
                     <div className="flex items-center justify-between border-b border-royal-800 pb-2">
                       <span className="text-xs font-bold text-gold-300 flex items-center gap-1.5">
                         <UserPlus className="h-4 w-4 text-gold-400" />
-                        <span>تۆمارکردنی خێرای کۆنتاکت (ئەگەر لە لیست نییە)</span>
+                        <span>{tr('تۆمارکردنی خێرای کۆنتاکت (ئەگەر لە لیست نییە)', 'إضافة سريعة لجهة اتصال (إذا لم تكن بالقائمة)', 'Quick add contact (if not in list)')}</span>
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowInlineAddContactInLead(false)}
                         className="text-[11px] text-royal-400 hover:text-white"
                       >
-                        گەڕانەوە بۆ لیست
+                        {tr('گەڕانەوە بۆ لیست', 'العودة للقائمة', 'Back to list')}
                       </button>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
                         <label className="mb-1 block text-[11px] font-semibold text-royal-200">
-                          ناوی تەواو <span className="text-red-400">*</span>
+                          {tr('ناوی تەواو', 'الاسم الكامل', 'Full Name')} <span className="text-red-400">*</span>
                         </label>
                         <input
                           type="text"
                           value={inlineContactName}
                           onChange={(e) => setInlineContactName(e.target.value)}
-                          placeholder="ناوی کۆنتاکت"
+                          placeholder={tr('ناوی کۆنتاکت', 'اسم جهة الاتصال', 'Contact name')}
                           className="input-luxury text-xs py-2"
                           autoFocus
                         />
                       </div>
                       <div>
                         <label className="mb-1 block text-[11px] font-semibold text-royal-200">
-                          ژمارەی مۆبایل <span className="text-red-400">*</span>
+                          {tr('ژمارەی مۆبایل', 'رقم الهاتف', 'Phone Number')} <span className="text-red-400">*</span>
                         </label>
                         <input
                           type="tel"
@@ -1287,7 +1305,7 @@ export function CrmPage() {
                         onClick={() => setShowInlineAddContactInLead(false)}
                         className="rounded-lg border border-royal-700 px-3 py-1.5 text-xs text-royal-300 hover:text-white"
                       >
-                        پاشگەزبوونەوە
+                        {tr('پاشگەزبوونەوە', 'إلغاء', 'Cancel')}
                       </button>
                       <button
                         type="button"
@@ -1300,7 +1318,7 @@ export function CrmPage() {
                         ) : (
                           <CheckCircle2 className="h-3.5 w-3.5" />
                         )}
-                        <span>تۆمار و هەڵبژاردن</span>
+                        <span>{tr('تۆمار و هەڵبژاردن', 'حفظ واختيار', 'Save & Select')}</span>
                       </button>
                     </div>
                   </div>
@@ -1312,7 +1330,7 @@ export function CrmPage() {
                         type="text"
                         value={contactSearchInLead}
                         onChange={(e) => setContactSearchInLead(e.target.value)}
-                        placeholder="گەڕان بەپێی ناو یان ژمارەی مۆبایل بۆ هەڵبژاردنی کۆنتاکت..."
+                        placeholder={tr('گەڕان بەپێی ناو یان ژمارەی مۆبایل بۆ هەڵبژاردنی کۆنتاکت...', 'البحث بالاسم أو رقم الهاتف لاختيار جهة اتصال...', 'Search by name or phone to pick contact...')}
                         className="w-full rounded-xl border border-royal-700 bg-royal-900/90 py-2.5 ps-8 pe-3 text-xs text-white placeholder:text-royal-500 focus:border-gold-400 focus:outline-none"
                       />
                     </div>
@@ -1347,7 +1365,7 @@ export function CrmPage() {
                               </div>
                             </div>
                             <span className="rounded bg-gold-500/20 px-2 py-0.5 text-[10px] font-bold text-gold-400 hover:bg-gold-500 hover:text-royal-950 transition">
-                              هەڵبژاردن
+                              {tr('هەڵبژاردن', 'اختيار', 'Select')}
                             </span>
                           </button>
                         ))}
@@ -1358,7 +1376,7 @@ export function CrmPage() {
                         return c.name.toLowerCase().includes(q) || c.phone.includes(q);
                       }).length === 0 && (
                         <div className="p-3 text-center space-y-2">
-                          <p className="text-[11px] text-royal-400">هیچ کۆنتاکتێک نەدۆزرایەوە بەم زانیارییە</p>
+                          <p className="text-[11px] text-royal-400">{tr('هیچ کۆنتاکتێک نەدۆزرایەوە بەم زانیارییە', 'لم يتم العثور على جهة اتصال مطابقة', 'No matching contact found')}</p>
                           <button
                             type="button"
                             onClick={() => {
@@ -1369,7 +1387,11 @@ export function CrmPage() {
                             className="inline-flex items-center gap-1.5 rounded-lg bg-gold-500/20 px-3 py-1.5 text-xs font-bold text-gold-300 hover:bg-gold-500 hover:text-royal-950 transition"
                           >
                             <Plus className="h-3.5 w-3.5" />
-                            <span>تۆمارکردنی {contactSearchInLead ? `"${contactSearchInLead}"` : 'کۆنتاکت'} وەک کۆنتاکتی نوێ</span>
+                            <span>
+                              {contactSearchInLead
+                                ? tr(`تۆمارکردنی "${contactSearchInLead}" وەک کۆنتاکتی نوێ`, `إضافة "${contactSearchInLead}" كجهة اتصال جديدة`, `Save "${contactSearchInLead}" as new contact`)
+                                : tr('تۆمارکردن وەک کۆنتاکتی نوێ', 'إضافة كجهة اتصال جديدة', 'Save as new contact')}
+                            </span>
                           </button>
                         </div>
                       )}
@@ -1385,7 +1407,7 @@ export function CrmPage() {
                       className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-gold-500/40 bg-gold-500/5 py-2 px-3 text-xs font-semibold text-gold-300 hover:bg-gold-500/15 transition"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      <span>کۆنتاکت لە لیستەکە نییە؟ لێرە زیادی بکە (ناو و ژمارە)</span>
+                      <span>{tr('کۆنتاکت لە لیستەکە نییە؟ لێرە زیادی بکە (ناو و ژمارە)', 'جهة الاتصال غير موجودة؟ أضفها هنا (الاسم والرقم)', 'Contact not listed? Add here (Name & Phone)')}</span>
                     </button>
                   </div>
                 )}
@@ -1393,7 +1415,7 @@ export function CrmPage() {
 
               {/* Role Selector Pills */}
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-royal-200">ڕۆڵی موشتەری</label>
+                <label className="mb-1.5 block text-xs font-semibold text-royal-200">{tr('ڕۆڵی موشتەری', 'دور العميل', 'Client Role')}</label>
                 <div className="grid grid-cols-2 gap-2">
                   {(['BUYER', 'SELLER', 'TENANT', 'LANDLORD'] as ClientRole[]).map((r) => (
                     <button
@@ -1415,44 +1437,44 @@ export function CrmPage() {
               {/* Budget and Property Type */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-royal-300">بودجە ($)</label>
+                  <label className="mb-1 block text-xs font-medium text-royal-300">{tr('بودجە ($)', 'الميزانية ($)', 'Budget ($)')}</label>
                   <input
                     type="number"
                     className="input-luxury text-xs"
-                    placeholder="بڕی پارە بە دۆلار"
+                    placeholder={tr('بڕی پارە بە دۆلار', 'المبلغ بالدولار', 'Amount in USD')}
                     value={form.budget || ''}
                     onChange={(e) => setForm({ ...form, budget: Number(e.target.value) })}
                   />
                   {Number(form.budget) > 0 && (
                     <p className="mt-1 text-[11px] font-semibold text-gold-400">
-                      {formatPrice(Number(form.budget), 'USD', 'ku')}
+                      {formatPrice(Number(form.budget), 'USD', lang)}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-royal-300">جۆری موڵک</label>
+                  <label className="mb-1 block text-xs font-medium text-royal-300">{tr('جۆری موڵک', 'نوع العقار', 'Property Type')}</label>
                   <select
                     className="input-luxury text-xs"
                     value={form.propertyTypeInterest}
                     onChange={(e) => setForm({ ...form, propertyTypeInterest: e.target.value })}
                   >
-                    <option value="HOUSE">خانوو (House)</option>
-                    <option value="APARTMENT">شوقە (Apartment)</option>
-                    <option value="VILLA">ڤێلا (Villa)</option>
-                    <option value="LAND">زەوی (Land)</option>
-                    <option value="COMMERCIAL">بازرگانی (Commercial)</option>
+                    <option value="HOUSE">{enumLabel('HOUSE')}</option>
+                    <option value="APARTMENT">{enumLabel('APARTMENT')}</option>
+                    <option value="VILLA">{enumLabel('VILLA')}</option>
+                    <option value="LAND">{enumLabel('LAND')}</option>
+                    <option value="COMMERCIAL">{enumLabel('COMMERCIAL')}</option>
                   </select>
                 </div>
               </div>
 
               {/* Notes */}
               <div>
-                <label className="mb-1 block text-xs font-medium text-royal-300">تێبینی و داواکاری</label>
+                <label className="mb-1 block text-xs font-medium text-royal-300">{tr('تێبینی و داواکاری', 'ملاحظات وطلبات', 'Notes & Requirements')}</label>
                 <textarea
                   className="input-luxury text-xs"
                   rows={2}
-                  placeholder="گەڕەکی دڵخواز، تایبەتمەندییەکان..."
+                  placeholder={tr('گەڕەکی دڵخواز، تایبەتمەندییەکان...', 'الحي المفضل، المواصفات...', 'Preferred neighborhood, features...')}
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 />
@@ -1464,10 +1486,10 @@ export function CrmPage() {
                   onClick={() => setShowAddModal(false)}
                   className="w-1/2 rounded-xl border border-royal-700 py-2.5 text-xs font-semibold text-royal-300 hover:text-white"
                 >
-                  پاشگەزبوونەوە
+                  {tr('پاشگەزبوونەوە', 'إلغاء', 'Cancel')}
                 </button>
                 <button type="submit" className="w-1/2 btn-gold text-xs py-2.5">
-                  تۆمارکردن
+                  {tr('تۆمارکردن', 'حفظ', 'Save')}
                 </button>
               </div>
             </form>
@@ -1482,7 +1504,7 @@ export function CrmPage() {
             <div className="flex items-center justify-between border-b border-royal-800 pb-3">
               <div className="flex items-center gap-2">
                 <BookUser className="h-5 w-5 text-gold-400" />
-                <h3 className="font-display text-base font-bold text-white">تۆمارکردنی خێرای کۆنتاکت</h3>
+                <h3 className="font-display text-base font-bold text-white">{tr('تۆمارکردنی خێرای کۆنتاکت', 'إضافة سريعة لجهة اتصال', 'Quick Add Contact')}</h3>
               </div>
               <button
                 type="button"
@@ -1494,17 +1516,21 @@ export function CrmPage() {
             </div>
 
             <p className="text-xs text-royal-300">
-              تەنها ناو و ژمارەی مۆبایل تۆمار بکە. دواتر لە کاتی داواکاری یان دانانی موڵک بە ئاسانی هەڵیبژێرە.
+              {tr(
+                'تەنها ناو و ژمارەی مۆبایل تۆمار بکە. دواتر لە کاتی داواکاری یان دانانی موڵک بە ئاسانی هەڵیبژێرە.',
+                'سجل الاسم ورقم الهاتف فقط، واختره بسهولة لاحقاً عند الطلبات أو إضافة العقارات.',
+                'Save only name and phone number, then pick easily later in leads or property submissions.',
+              )}
             </p>
 
             <form onSubmit={handleSaveContact} className="space-y-3.5">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-royal-200">
-                  ناوی کۆنتاکت <span className="text-red-400">*</span>
+                  {tr('ناوی کۆنتاکت', 'اسم جهة الاتصال', 'Contact Name')} <span className="text-red-400">*</span>
                 </label>
                 <input
                   className="input-luxury text-xs"
-                  placeholder="ناوی چواری موشتەری"
+                  placeholder={tr('ناوی چواری موشتەری', 'الاسم الكامل للعميل', 'Client full name')}
                   value={contactForm.customerName}
                   onChange={(e) => setContactForm({ ...contactForm, customerName: e.target.value })}
                   required
@@ -1514,7 +1540,7 @@ export function CrmPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-royal-200">
-                  ژمارەی مۆبایل <span className="text-red-400">*</span>
+                  {tr('ژمارەی مۆبایل', 'رقم الهاتف', 'Phone Number')} <span className="text-red-400">*</span>
                 </label>
                 <input
                   className="input-luxury text-xs dir-ltr"
@@ -1531,10 +1557,10 @@ export function CrmPage() {
                   onClick={() => setShowAddContactModal(false)}
                   className="w-1/2 rounded-xl border border-royal-700 py-2.5 text-xs font-semibold text-royal-300 hover:text-white"
                 >
-                  پاشگەزبوونەوە
+                  {tr('پاشگەزبوونەوە', 'إلغاء', 'Cancel')}
                 </button>
                 <button type="submit" className="w-1/2 btn-gold text-xs py-2.5 font-bold">
-                  تۆمارکردنی کۆنتاکت
+                  {tr('تۆمارکردنی کۆنتاکت', 'حفظ جهة الاتصال', 'Save Contact')}
                 </button>
               </div>
             </form>
@@ -1550,7 +1576,7 @@ export function CrmPage() {
               <div className="flex items-center gap-2">
                 <MessageCircle className="h-5 w-5 text-emerald-400" />
                 <h3 className="font-display text-base font-bold text-white">
-                  ناردنی نامەی واتسئاپ بۆ: {activeMessageModal.entry.customerName}
+                  {tr('ناردنی نامەی واتسئاپ بۆ:', 'إرسال رسالة واتساب إلى:', 'Send WhatsApp Message to:')} {activeMessageModal.entry.customerName}
                 </h3>
               </div>
               <button
@@ -1564,7 +1590,7 @@ export function CrmPage() {
 
             {/* Quick Template Switcher Buttons */}
             <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold text-royal-400 block">شێوازی نامە (Template):</span>
+              <span className="text-[11px] font-semibold text-royal-400 block">{tr('شێوازی نامە (Template):', 'نموذج الرسالة (Template):', 'Message Template:')}</span>
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
@@ -1574,7 +1600,7 @@ export function CrmPage() {
                   }}
                   className="rounded-lg border border-purple-500/40 bg-purple-500/10 px-2.5 py-1 text-[11px] font-semibold text-purple-300 hover:bg-purple-500/20"
                 >
-                  پرسیارکردنی دۆخی موڵک (بۆ فرۆشیار)
+                  {tr('پرسیارکردنی دۆخی موڵک (بۆ فرۆشیار)', 'الاستفسار عن حالة العقار (للبائع)', 'Check Property Status (Seller)')}
                 </button>
 
                 {activeMessageModal.property && (
@@ -1586,7 +1612,7 @@ export function CrmPage() {
                     }}
                     className="rounded-lg border border-blue-500/40 bg-blue-500/10 px-2.5 py-1 text-[11px] font-semibold text-blue-300 hover:bg-blue-500/20"
                   >
-                    ناردنی موڵکی هاوشێوە #{activeMessageModal.property.code}
+                    {tr('ناردنی موڵکی هاوشێوە', 'إرسال العقار المطابق', 'Send Matched Property')} #{activeMessageModal.property.code}
                   </button>
                 )}
 
@@ -1598,14 +1624,14 @@ export function CrmPage() {
                   }}
                   className="rounded-lg border border-royal-700 bg-royal-900 px-2.5 py-1 text-[11px] font-semibold text-royal-200 hover:text-white"
                 >
-                  سڵاو و بەدواداچوونی گشتی
+                  {tr('سڵاو و بەدواداچوونی گشتی', 'تحية ومتابعة عامة', 'General Greeting & Follow-up')}
                 </button>
               </div>
             </div>
 
             {/* Editable Message Box */}
             <div>
-              <label className="mb-1 block text-xs font-semibold text-royal-200">دەقی نامەکە (دەتوانیت دەستکاری بکەیت):</label>
+              <label className="mb-1 block text-xs font-semibold text-royal-200">{tr('دەقی نامەکە (دەتوانیت دەستکاری بکەیت):', 'نص الرسالة (يمكنك تعديله):', 'Message Text (editable):')}</label>
               <textarea
                 rows={5}
                 value={customMsgText}
@@ -1622,7 +1648,7 @@ export function CrmPage() {
                   onClick={() => setActiveMessageModal(null)}
                   className="w-1/3 rounded-xl border border-royal-700 py-2.5 text-xs font-semibold text-royal-300 hover:text-white"
                 >
-                  داخستن
+                  {tr('داخستن', 'إغلاق', 'Close')}
                 </button>
 
                 {/* Direct WhatsApp Send */}
@@ -1635,7 +1661,7 @@ export function CrmPage() {
                   className="w-2/3 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 hover:brightness-105 active:scale-95"
                 >
                   <MessageCircle className="h-4 w-4" />
-                  <span>ناردن بۆ کڕیار لە واتسئاپ</span>
+                  <span>{tr('ناردن بۆ کڕیار لە واتسئاپ', 'إرسال للعميل عبر واتساب', 'Send to Client on WhatsApp')}</span>
                 </button>
               </div>
 
@@ -1655,7 +1681,7 @@ export function CrmPage() {
                 className="w-full flex items-center justify-center gap-2 rounded-xl border border-gold-500/30 bg-gold-500/10 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-500/20 active:scale-95 transition"
               >
                 <BellRing className="h-4 w-4 text-gold-400" />
-                <span>ئاگادارکردنەوەی ستافی نوسینگە لە واتسئاپ</span>
+                <span>{tr('ئاگادارکردنەوەی ستافی نوسینگە لە واتسئاپ', 'تنبيه فريق المكتب عبر واتساب', 'Notify Agency Staff on WhatsApp')}</span>
               </button>
             </div>
           </div>

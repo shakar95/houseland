@@ -5,7 +5,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { APP_NAME } from '@/lib/brand';
 
 export function AppHeader() {
-  const { t, rtl } = useLanguage();
+  const { t, rtl, tr } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const isHome = location.pathname === '/' || location.pathname === '/listings';
@@ -38,7 +38,7 @@ export function AppHeader() {
         <button
           type="button"
           onClick={handleBack}
-          aria-label="Back"
+          aria-label={tr('گەڕانەوە', 'رجوع', 'Back')}
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-royal-900/80 text-white shadow-sm backdrop-blur-md transition-all active:scale-90 hover:bg-royal-800 hover:border-gold-500/40 cursor-pointer"
         >
           <BackIcon className="h-4.5 w-4.5 text-gold-300" />

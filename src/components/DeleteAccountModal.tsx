@@ -5,6 +5,7 @@ import { AlertTriangle, Trash2, X } from 'lucide-react';
 import { api, clearAuthTokenCache } from '@/lib/api';
 import { signOut } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 export function DeleteAccountModal({
   open,
@@ -14,6 +15,7 @@ export function DeleteAccountModal({
   onClose: () => void;
 }) {
   const { refreshProfile } = useAuth();
+  const { tr } = useLanguage();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
@@ -31,7 +33,15 @@ export function DeleteAccountModal({
       onClose();
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'سڕینەوەی ئەکاونت سەرکەوتوو نەبوو، دووبارە هەوڵبدەرەوە.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : tr(
+              'سڕینەوەی ئەکاونت سەرکەوتوو نەبوو، دووبارە هەوڵبدەرەوە.',
+              'فشل حذف الحساب، يرجى المحاولة مرة أخرى.',
+              'Failed to delete account, please try again.'
+            )
+      );
     } finally {
       setDeleting(false);
     }
@@ -51,8 +61,12 @@ export function DeleteAccountModal({
               <AlertTriangle className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-display text-base font-bold text-white">سڕینەوەی ئەکاونت</h3>
-              <p className="mt-0.5 text-xs text-red-300/90">ئەم کردارە ناگەڕێتەوە</p>
+              <h3 className="font-display text-base font-bold text-white">
+                {tr('سڕینەوەی ئەکاونت', 'حذف الحساب', 'Delete Account')}
+              </h3>
+              <p className="mt-0.5 text-xs text-red-300/90">
+                {tr('ئەم کردارە ناگەڕێتەوە', 'لا يمكن التراجع عن هذا الإجراء', 'This action cannot be undone')}
+              </p>
             </div>
           </div>
           <button
@@ -67,10 +81,18 @@ export function DeleteAccountModal({
 
         <div className="space-y-2.5 text-xs leading-relaxed text-royal-200">
           <p>
-            دڵنیایت دەتەوێت ئەکاونتەکەت بە یەکجاری بسڕیتەوە؟ دوای سڕینەوە ڕاستەوخۆ لە ئەکاونتەکەت دەردەچیت و ناتوانیت جارێکی تر بچیتەوە ژوورەوە.
+            {tr(
+              'دڵنیایت دەتەوێت ئەکاونتەکەت بە یەکجاری بسڕیتەوە؟ دوای سڕینەوە ڕاستەوخۆ لە ئەکاونتەکەت دەردەچیت و ناتوانیت جارێکی تر بچیتەوە ژوورەوە.',
+              'هل أنت متأكد أنك تريد حذف حسابك نهائياً؟ بعد الحذف سيتم تسجيل خروجك مباشرة ولن تتمكن من الدخول مرة أخرى.',
+              'Are you sure you want to permanently delete your account? You will be signed out immediately and will not be able to log back in.'
+            )}
           </p>
           <p className="rounded-xl border border-royal-800 bg-royal-950/70 p-3 text-royal-300">
-            تێبینی: ئەو موڵکانەی پێشتر تۆمارت کردوون و زانیاری کۆنتاکتەکەت لای ئەدمین و تیمی فرۆشتنی Houseland دەمێننەوە. بۆ سڕینەوەی هەر موڵکێک پەیوەندی بە تیمی فرۆشتنەوە بکە.
+            {tr(
+              'تێبینی: ئەو موڵکانەی پێشتر تۆمارت کردوون و زانیاری کۆنتاکتەکەت لای ئەدمین و تیمی فرۆشتنی Houseland دەمێننەوە. بۆ سڕینەوەی هەر موڵکێک پەیوەندی بە تیمی فرۆشتنەوە بکە.',
+              'ملاحظة: العقارات التي أضفتها مسبقاً ومعلومات التواصل الخاصة بك ستبقى محفوظة لدى إدارة وفريق مبيعات Houseland. لحذف أي عقار تواصل مع فريق المبيعات.',
+              'Note: Properties you previously submitted and your contact details remain on file with Houseland admin and sales team. Contact the sales team to remove any listing.'
+            )}
           </p>
         </div>
 
@@ -87,7 +109,7 @@ export function DeleteAccountModal({
             onClick={onClose}
             className="flex-1 rounded-xl border border-royal-700 bg-royal-900 py-2.5 text-xs font-semibold text-royal-200 hover:text-white transition disabled:opacity-50"
           >
-            پاشگەزبوونەوە
+            {tr('پاشگەزبوونەوە', 'إلغاء', 'Cancel')}
           </button>
           <button
             type="button"
@@ -96,7 +118,11 @@ export function DeleteAccountModal({
             className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-red-600 py-2.5 text-xs font-bold text-white shadow-md hover:bg-red-500 transition active:scale-95 disabled:opacity-50"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            <span>{deleting ? 'دەسڕدرێتەوە...' : 'بەڵێ، ئەکاونتەکەم بسڕەوە'}</span>
+            <span>
+              {deleting
+                ? tr('دەسڕدرێتەوە...', 'جارٍ الحذف...', 'Deleting...')
+                : tr('بەڵێ، ئەکاونتەکەم بسڕەوە', 'نعم، احذف حسابي', 'Yes, delete my account')}
+            </span>
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageCircle, Phone, Users, X, AlertCircle } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useLanguage } from '@/context/LanguageContext';
 import type { Staff } from '@/types';
 import { StaffAvatar } from '@/components/StaffAvatar';
 
@@ -25,7 +26,7 @@ export function TeamContactModal({
   isOpen,
   onClose,
   title,
-  headerTitle = 'تیمی فرۆشتن',
+  headerTitle,
   notice,
 }: {
   isOpen: boolean;
@@ -34,6 +35,8 @@ export function TeamContactModal({
   headerTitle?: string;
   notice?: string;
 }) {
+  const { tr } = useLanguage();
+  const resolvedHeaderTitle = headerTitle || tr('تیمی فرۆشتن', 'فريق المبيعات', 'Sales Team');
   const [contacts, setContacts] = useState<{ id?: string; name: string; phoneNumber: string; photoUrl?: string | null }[]>(
     FALLBACK_TEAM_CONTACTS,
   );
@@ -62,7 +65,7 @@ export function TeamContactModal({
         <div className="flex items-center justify-between px-5 py-4 border-b border-royal-800">
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-gold-400" />
-            <h3 className="font-display text-base font-bold text-white">{headerTitle}</h3>
+            <h3 className="font-display text-base font-bold text-white">{resolvedHeaderTitle}</h3>
           </div>
           <button
             type="button"
@@ -117,7 +120,7 @@ export function TeamContactModal({
             onClick={onClose}
             className="w-full rounded-2xl border border-royal-700 py-2.5 text-sm font-semibold text-royal-300 hover:text-white transition"
           >
-            داخستن
+            {tr('داخستن', 'إغلاق', 'Close')}
           </button>
         </div>
       </div>

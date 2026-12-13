@@ -89,7 +89,7 @@ function PropertyDetailSkeleton() {
 }
 
 export function PropertyDetailPage() {
-  const { t, lang, enumLabel, propertyDescription } = useLanguage();
+  const { t, lang, enumLabel, propertyDescription, tr } = useLanguage();
   const { neighborhoods } = useNeighborhoods();
   const { profile } = useAuth();
   const { code } = useParams();
@@ -258,10 +258,10 @@ export function PropertyDetailPage() {
                 type="button"
                 onClick={handleShare}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-gold-500/35 bg-gold-500/15 px-2.5 py-1.5 text-xs font-bold text-gold-300 hover:bg-gold-500/25 active:scale-95 transition"
-                title="شەیرکردن"
+                title={tr('شەیرکردن', 'مشاركة', 'Share')}
               >
                 <Share2 className="h-3.5 w-3.5" />
-                <span>شەیر</span>
+                <span>{tr('شەیر', 'مشاركة', 'Share')}</span>
               </button>
               <button
                 type="button"
@@ -271,17 +271,17 @@ export function PropertyDetailPage() {
                     ? 'border-emerald-500/45 bg-emerald-500/20 text-emerald-300'
                     : 'border-royal-700 bg-royal-900/80 text-royal-200 hover:border-gold-500/40 hover:text-gold-300'
                 }`}
-                title="کۆپی لینک"
+                title={tr('کۆپی لینک', 'نسخ الرابط', 'Copy link')}
               >
                 {linkCopied ? (
                   <>
                     <Check className="h-3.5 w-3.5" />
-                    <span>کۆپی کرا</span>
+                    <span>{tr('کۆپی کرا', 'تم النسخ', 'Copied')}</span>
                   </>
                 ) : (
                   <>
                     <Link2 className="h-3.5 w-3.5" />
-                    <span>کۆپی لینک</span>
+                    <span>{tr('کۆپی لینک', 'نسخ الرابط', 'Copy link')}</span>
                   </>
                 )}
               </button>
@@ -477,16 +477,22 @@ export function PropertyDetailPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-gold-300">بەڕێوەبردنی موڵکەکەت</h3>
+                <h3 className="text-sm font-bold text-gold-300">
+                  {tr('بەڕێوەبردنی موڵکەکەت', 'إدارة عقارك', 'Manage Your Property')}
+                </h3>
                 {property.status === 'PENDING' && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
                     <Clock className="h-3 w-3" />
-                    چاوەڕوانی پەسەندکردن
+                    {tr('چاوەڕوانی پەسەندکردن', 'قيد انتظار الموافقة', 'Pending approval')}
                   </span>
                 )}
               </div>
               <p className="mt-0.5 text-xs text-royal-300">
-                دەتوانیت زانیاری موڵکەکەت دەستکاری بکەیت؛ دوای پەسەندکردن تازە دەبێتەوە و دەچێتە سەرەوە.
+                {tr(
+                  'دەتوانیت زانیاری موڵکەکەت دەستکاری بکەیت؛ دوای پەسەندکردن تازە دەبێتەوە و دەچێتە سەرەوە.',
+                  'يمكنك تعديل تفاصيل عقارك؛ وبعد الموافقة سيتم تحديثه ورفعه للأعلى.',
+                  'You can edit your property details; once approved, it will update and move to the top.'
+                )}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -495,7 +501,7 @@ export function PropertyDetailPage() {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-gold-500 px-4 py-2 text-xs font-bold text-royal-950 hover:bg-gold-400 transition shadow"
               >
                 <Edit3 className="h-3.5 w-3.5" />
-                <span>دەستکاریکردن</span>
+                <span>{tr('دەستکاریکردن', 'تعديل', 'Edit')}</span>
               </Link>
               <button
                 type="button"
@@ -503,16 +509,24 @@ export function PropertyDetailPage() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-950/40 px-4 py-2 text-xs font-semibold text-red-300 hover:bg-red-900/50 transition"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                <span>سڕینەوە</span>
+                <span>{tr('سڕینەوە', 'حذف', 'Delete')}</span>
               </button>
             </div>
           </div>
           <TeamContactModal
             isOpen={showDeleteContactModal}
             onClose={() => setShowDeleteContactModal(false)}
-            headerTitle="سڕینەوەی موڵک — تیمی فرۆشتن"
-            notice="بۆ سڕینەوەی موڵکەکەت پێویستە پەیوەندی بە ژمارە تەلەفۆنەکانی تیمی فرۆشتنەوە بکەیت."
-            title={`داواکاری سڕینەوەی موڵکی #${property.code}\n${getShareUrl()}`}
+            headerTitle={tr('سڕینەوەی موڵک — تیمی فرۆشتن', 'حذف العقار — فريق المبيعات', 'Delete Property — Sales Team')}
+            notice={tr(
+              'بۆ سڕینەوەی موڵکەکەت پێویستە پەیوەندی بە ژمارە تەلەفۆنەکانی تیمی فرۆشتنەوە بکەیت.',
+              'لحذف عقارك يجب التواصل مع أرقام هواتف فريق المبيعات.',
+              'To delete your property, please contact our sales team.'
+            )}
+            title={`${tr(
+              `داواکاری سڕینەوەی موڵکی #${property.code}`,
+              `طلب حذف العقار #${property.code}`,
+              `Request to delete property #${property.code}`
+            )}\n${getShareUrl()}`}
           />
         </section>
       )}
@@ -540,8 +554,16 @@ export function PropertyDetailPage() {
             <div className="flex items-center gap-3">
               <span className="flex h-3 w-3 rounded-full bg-gold-400 animate-pulse" />
               <div>
-                <span className="text-base font-bold text-gold-300">بەڕێوەبەرایەتی موڵک (Admin Panel)</span>
-                <p className="text-xs text-royal-300 mt-0.5">دەتوانیت هەموو زانیاری و تایبەتمەندی و وێنەکانی ئەم موڵکە دەستکاری بکەیت.</p>
+                <span className="text-base font-bold text-gold-300">
+                  {tr('بەڕێوەبەرایەتی موڵک (Admin Panel)', 'لوحة إدارة العقار (Admin Panel)', 'Property Management (Admin Panel)')}
+                </span>
+                <p className="text-xs text-royal-300 mt-0.5">
+                  {tr(
+                    'دەتوانیت هەموو زانیاری و تایبەتمەندی و وێنەکانی ئەم موڵکە دەستکاری بکەیت.',
+                    'يمكنك تعديل جميع تفاصيل ومواصفات وصور هذا العقار.',
+                    'You can edit all details, specifications, and photos of this property.'
+                  )}
+                </p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto shrink-0">
@@ -570,12 +592,16 @@ export function PropertyDetailPage() {
                 {bumpedOk ? (
                   <>
                     <Check className="h-4 w-4" />
-                    <span>هاتەوە سەرەوە</span>
+                    <span>{tr('هاتەوە سەرەوە', 'تم الرفع للأعلى', 'Bumped to top')}</span>
                   </>
                 ) : (
                   <>
                     <RefreshCw className={`h-4 w-4 ${bumping ? 'animate-spin' : ''}`} />
-                    <span>{bumping ? 'نوێکردنەوە...' : 'نوێکردنەوە (هێنانە سەرەوە)'}</span>
+                    <span>
+                      {bumping
+                        ? tr('نوێکردنەوە...', 'جارٍ التحديث...', 'Renewing...')
+                        : tr('نوێکردنەوە (هێنانە سەرەوە)', 'تحديث (رفع للأعلى)', 'Renew (Bump to top)')}
+                    </span>
                   </>
                 )}
               </button>
@@ -606,7 +632,7 @@ export function PropertyDetailPage() {
                   className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-950/60 px-4 py-2.5 text-sm font-bold text-red-300 hover:bg-red-900/70 hover:border-red-400 transition shadow-lg flex-1 sm:flex-initial disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4" />
-                  <span>{deleting ? 'سڕینەوە...' : t.submit.deleteProperty}</span>
+                  <span>{deleting ? tr('سڕینەوە...', 'جارٍ الحذف...', 'Deleting...') : t.submit.deleteProperty}</span>
                 </button>
               )}
             </div>
@@ -620,14 +646,18 @@ export function PropertyDetailPage() {
                   <UserCheck className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-white">زانیاری خاوەنی موڵک (Owner Contact)</h3>
-                  <span className="text-[11px] text-royal-400">تەنها بۆ ئەدمین و ستافی نووسینگە ئاشکرایە</span>
+                  <h3 className="text-sm font-bold text-white">
+                    {tr('زانیاری خاوەنی موڵک (Owner Contact)', 'بيانات مالك العقار', 'Property Owner Contact')}
+                  </h3>
+                  <span className="text-[11px] text-royal-400">
+                    {tr('تەنها بۆ ئەدمین و ستافی نووسینگە ئاشکرایە', 'مرئي فقط للإدارة وفريق المكتب', 'Visible only to office admin & staff')}
+                  </span>
                 </div>
               </div>
 
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-300">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                <span>نهێنی · تەنها ئەدمین</span>
+                <span>{tr('نهێنی · تەنها ئەدمین', 'سري · للإدارة فقط', 'Confidential · Admin Only')}</span>
               </span>
             </div>
 
@@ -635,11 +665,11 @@ export function PropertyDetailPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-royal-800/80">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-royal-400">ناوی تەواو:</span>
+                    <span className="text-xs text-royal-400">{tr('ناوی تەواو:', 'الاسم الكامل:', 'Full Name:')}</span>
                     <span className="text-sm font-bold text-white">{ownerContact.customerName}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-royal-400">ژمارەی مۆبایل:</span>
+                    <span className="text-xs text-royal-400">{tr('ژمارەی مۆبایل:', 'رقم الهاتف:', 'Phone Number:')}</span>
                     <span className="text-xs font-mono font-bold text-gold-300 dir-ltr">{ownerContact.phone}</span>
                   </div>
                   {ownerContact.notes && (
@@ -653,16 +683,22 @@ export function PropertyDetailPage() {
                     className="inline-flex items-center gap-1.5 rounded-xl border border-royal-700 bg-royal-900 px-3.5 py-2 text-xs font-semibold text-royal-100 hover:border-gold-500 hover:text-gold-300 transition"
                   >
                     <Phone className="h-3.5 w-3.5 text-gold-400" />
-                    <span>پەیوەندی</span>
+                    <span>{t.property.call}</span>
                   </a>
                   <a
-                    href={`https://wa.me/${ownerContact.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`سڵاو بەڕێز ${ownerContact.customerName}، لە ئەجەنسی Houseland دەربارەی موڵکەکەت (کۆدی #${property.code}) پەیوەندیت پێوە دەکەین.`)}`}
+                    href={`https://wa.me/${ownerContact.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
+                      tr(
+                        `سڵاو بەڕێز ${ownerContact.customerName}، لە ئەجەنسی Houseland دەربارەی موڵکەکەت (کۆدی #${property.code}) پەیوەندیت پێوە دەکەین.`,
+                        `مرحباً أستاذ ${ownerContact.customerName}، نتواصل معك من وكالة Houseland بخصوص عقارك (رمز #${property.code}).`,
+                        `Hello ${ownerContact.customerName}, contacting you from Houseland regarding your property (#${property.code}).`
+                      )
+                    )}`}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-md hover:brightness-105 transition"
                   >
                     <MessageCircle className="h-3.5 w-3.5" />
-                    <span>واتسئاپ</span>
+                    <span>{t.property.whatsapp}</span>
                   </a>
                   <button
                     type="button"
@@ -671,16 +707,22 @@ export function PropertyDetailPage() {
                       setShowOwnerModal(true);
                     }}
                     className="inline-flex items-center gap-1 rounded-xl border border-royal-700 bg-royal-800/60 px-2.5 py-2 text-xs font-semibold text-royal-300 hover:text-white transition"
-                    title="دەستکاریکردن یان گۆڕینی خاوەن موڵک"
+                    title={tr('دەستکاریکردن یان گۆڕینی خاوەن موڵک', 'تعديل أو تغيير المالك', 'Edit or change owner')}
                   >
                     <Edit3 className="h-3.5 w-3.5" />
-                    <span>گۆڕین</span>
+                    <span>{tr('گۆڕین', 'تغيير', 'Change')}</span>
                   </button>
                 </div>
               </div>
             ) : (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-royal-800/80">
-                <p className="text-xs text-royal-400">هیچ خاوەن موڵکێک بۆ ئەم موڵکە ئەتاچ نەکراوە.</p>
+                <p className="text-xs text-royal-400">
+                  {tr(
+                    'هیچ خاوەن موڵکێک بۆ ئەم موڵکە ئەتاچ نەکراوە.',
+                    'لم يتم ربط أي مالك بهذا العقار.',
+                    'No owner contact is attached to this property.'
+                  )}
+                </p>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -691,7 +733,7 @@ export function PropertyDetailPage() {
                     className="inline-flex items-center gap-1.5 rounded-xl bg-gold-500 px-4 py-2 text-xs font-bold text-royal-950 hover:bg-gold-400 transition shadow"
                   >
                     <UserPlus className="h-3.5 w-3.5" />
-                    <span>ئەتاچ کردنی خاوەن موڵک</span>
+                    <span>{tr('ئەتاچ کردنی خاوەن موڵک', 'ربط مالك العقار', 'Attach Owner')}</span>
                   </button>
                 </div>
               </div>
@@ -708,7 +750,11 @@ export function PropertyDetailPage() {
               <div className="flex items-center gap-2">
                 <UserCheck className="h-5 w-5 text-gold-400" />
                 <h3 className="font-display text-base font-bold text-white">
-                  ئەتاچ کردنی خاوەنی موڵکی #{property.code}
+                  {tr(
+                    `ئەتاچ کردنی خاوەنی موڵکی #${property.code}`,
+                    `ربط مالك العقار #${property.code}`,
+                    `Attach Owner for #${property.code}`
+                  )}
                 </h3>
               </div>
               <button
@@ -731,7 +777,7 @@ export function PropertyDetailPage() {
                 onClick={() => setShowOwnerModal(false)}
                 className="rounded-xl border border-royal-700 px-4 py-2 text-xs font-semibold text-royal-300 hover:text-white"
               >
-                داخستن
+                {tr('داخستن', 'إغلاق', 'Close')}
               </button>
               <button
                 type="button"
@@ -748,7 +794,7 @@ export function PropertyDetailPage() {
                 }}
                 className="btn-gold text-xs px-5 py-2 font-bold disabled:opacity-50"
               >
-                {savingOwner ? 'تۆمارکردن...' : 'پاشەکەوتکردن'}
+                {savingOwner ? tr('تۆمارکردن...', 'جارٍ الحفظ...', 'Saving...') : tr('پاشەکەوتکردن', 'حفظ', 'Save')}
               </button>
             </div>
           </div>
