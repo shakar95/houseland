@@ -47,11 +47,8 @@ public class NativeGoogleAuthPlugin extends Plugin {
         }
         String serverClientId = call.getString("serverClientId", DEFAULT_WEB_CLIENT_ID);
         GoogleSignInClient client = buildClient(serverClientId);
-        // Clear cached Play Services selection so the Google account chooser always opens cleanly
-        client.signOut().addOnCompleteListener(task -> {
-            Intent signInIntent = client.getSignInIntent();
-            startActivityForResult(call, signInIntent, "handleSignInResult");
-        });
+        Intent signInIntent = client.getSignInIntent();
+        startActivityForResult(call, signInIntent, "handleSignInResult");
     }
 
     @PluginMethod

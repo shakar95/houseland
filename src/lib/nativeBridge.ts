@@ -6,6 +6,13 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Keyboard } from '@capacitor/keyboard';
 import { Network } from '@capacitor/network';
 import { supabase, supabaseConfigured } from './supabase';
+import { setCachedAuthToken } from './authTokenCache';
+
+export function emitAuthLoading(active: boolean) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('houseland:auth-loading', { detail: active }));
+  }
+}
 
 /** True when running inside Android or iOS native app */
 export const isNative = Capacitor.isNativePlatform();
@@ -224,24 +231,34 @@ export async function initNativeApp(onNavigateBack?: () => boolean) {
           parsed.pathname.includes('/auth/callback')
         ) {
           if (supabaseConfigured) {
-            const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
-            const accessToken = hashParams.get('access_token');
-            const refreshToken = hashParams.get('refresh_token');
-            const code = parsed.searchParams.get('code');
+            emitAuthLoading(true);
+            try {
+              const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+              const accessToken = hashParams.get('access_token');
+              const refreshToken = hashParams.get('refresh_token');
+              const code = parsed.searchParams.get('code');
 
-            if (accessToken && refreshToken) {
-              await supabase.auth.setSession({
-                access_token: accessToken,
-                refresh_token: refreshToken,
-              });
-              window.location.assign('/');
-              return;
+              if (accessToken && refreshToken) {
+                const { data, error } = await supabase.auth.setSession({
+                  access_token: accessToken,
+                  refresh_token: refreshToken,
+                });
+                if (error) throw error;
+                setCachedAuthToken(data.session?.access_token ?? accessToken);
+                return;
+              }
+              if (code) {
+                const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+                if (error) throw error;
+                setCachedAuthToken(data.session?.access_token ?? null);
+                return;
+              }
+              emitAuthLoading(false);
+            } catch (oauthErr) {
+              console.warn('[Native] OAuth callback error:', oauthErr);
+              emitAuthLoading(false);
             }
-            if (code) {
-              await supabase.auth.exchangeCodeForSession(code);
-              window.location.assign('/');
-              return;
-            }
+            return;
           }
         }
 

@@ -22,6 +22,12 @@ async function openNativeOAuthUrl(url: string) {
   window.open(url, '_system');
 }
 
+function notifyAuthLoading(active: boolean) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('houseland:auth-loading', { detail: active }));
+  }
+}
+
 // Google Cloud Project 93973793216:
 // - Web Client ID (used as serverClientId to mint ID token for Supabase GoTrue)
 // - Android Client ID: 93973793216-ajl4tejo3j6vqhoji4c56lq40t3dtgdm.apps.googleusercontent.com
@@ -58,16 +64,23 @@ export async function signInWithGoogle() {
         serverClientId: GOOGLE_WEB_CLIENT_ID,
       });
       if (result?.idToken) {
-        clearAuthTokenCache();
-        const { data, error } = await supabase.auth.signInWithIdToken({
-          provider: 'google',
-          token: result.idToken,
-        });
-        if (error) throw error;
-        setCachedAuthToken(data.session?.access_token ?? null);
-        return;
+        notifyAuthLoading(true);
+        try {
+          clearAuthTokenCache();
+          const { data, error } = await supabase.auth.signInWithIdToken({
+            provider: 'google',
+            token: result.idToken,
+          });
+          if (error) throw error;
+          setCachedAuthToken(data.session?.access_token ?? null);
+          return;
+        } catch (tokenErr) {
+          notifyAuthLoading(false);
+          throw tokenErr;
+        }
       }
     } catch (err: any) {
+      notifyAuthLoading(false);
       const code = String(err?.code || err?.message || '');
       // Do not launch browser if user deliberately closed/cancelled the native account picker
       if (code.includes('CANCELED') || code.includes('12501') || code.includes('canceled')) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Home, Lock, LogIn, User, X } from 'lucide-react';
+import { Home, Loader2, Lock, LogIn, User, X } from 'lucide-react';
 import { getAccessToken, signInWithApple, signInWithGoogle, signInWithPassword } from '@/lib/supabase';
 import { getAuthErrorKey, getAuthErrorRaw } from '@/lib/authErrors';
 import { useAuth } from '@/context/AuthContext';
@@ -15,7 +15,7 @@ type SignInModalProps = {
 
 export function SignInModal({ open, onClose, onSuccess }: SignInModalProps) {
   const { t } = useLanguage();
-  const { refreshProfile } = useAuth();
+  const { profile, refreshProfile } = useAuth();
   const [visible, setVisible] = useState(false);
   const [active, setActive] = useState(false);
   const [showEmail, setShowEmail] = useState(false);
@@ -23,12 +23,21 @@ export function SignInModal({ open, onClose, onSuccess }: SignInModalProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<'google' | 'apple' | null>(null);
 
   const close = useCallback(() => {
     onClose();
     setShowEmail(false);
     setError('');
+    setOauthLoading(null);
   }, [onClose]);
+
+  useEffect(() => {
+    if (open && profile) {
+      onSuccess?.();
+      close();
+    }
+  }, [open, profile, onSuccess, close]);
 
   useEffect(() => {
     if (open) {
@@ -131,8 +140,10 @@ export function SignInModal({ open, onClose, onSuccess }: SignInModalProps) {
         <div className="mt-6 space-y-3">
           <button
             type="button"
+            disabled={oauthLoading !== null || submitting}
             onClick={async () => {
               setError('');
+              setOauthLoading('google');
               try {
                 await signInWithGoogle();
                 const token = await getAccessToken();
@@ -143,20 +154,39 @@ export function SignInModal({ open, onClose, onSuccess }: SignInModalProps) {
                 }
               } catch (err) {
                 setError(getAuthErrorRaw(err));
+              } finally {
+                setOauthLoading(null);
               }
             }}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-royal-600 bg-white px-4 py-3 text-sm font-semibold text-royal-900 shadow-md transition hover:bg-royal-50 active:scale-[0.98]"
+            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-royal-600 bg-white px-4 py-3 text-sm font-semibold text-royal-900 shadow-md transition hover:bg-royal-50 active:scale-[0.98] disabled:opacity-60"
           >
-            <GoogleIcon />
+            {oauthLoading === 'google' ? <Loader2 className="h-5 w-5 animate-spin text-royal-700" /> : <GoogleIcon />}
             {t.submit.continueGoogle}
           </button>
 
           <button
             type="button"
-            onClick={() => signInWithApple()}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-black px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-neutral-900 active:scale-[0.98]"
+            disabled={oauthLoading !== null || submitting}
+            onClick={async () => {
+              setError('');
+              setOauthLoading('apple');
+              try {
+                await signInWithApple();
+                const token = await getAccessToken();
+                if (token) {
+                  await refreshProfile();
+                  onSuccess?.();
+                  close();
+                }
+              } catch (err) {
+                setError(getAuthErrorRaw(err));
+              } finally {
+                setOauthLoading(null);
+              }
+            }}
+            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-black px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-neutral-900 active:scale-[0.98] disabled:opacity-60"
           >
-            <AppleIcon />
+            {oauthLoading === 'apple' ? <Loader2 className="h-5 w-5 animate-spin text-white" /> : <AppleIcon />}
             {t.submit.continueApple}
           </button>
 
