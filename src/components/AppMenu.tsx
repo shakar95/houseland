@@ -11,6 +11,7 @@ import {
   LogIn,
   LogOut,
   Menu,
+  ShieldCheck,
   Trash2,
   User,
   X,
@@ -53,6 +54,7 @@ export function AppMenu({ className = '' }: { className?: string }) {
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
 
   const aboutActive = location.pathname === '/about';
+  const privacyActive = location.pathname === '/privacy-policy';
   const isStaff = profile?.role === 'ADMIN' || profile?.role === 'STAFF';
 
   const close = useCallback(() => setOpen(false), []);
@@ -221,6 +223,19 @@ export function AppMenu({ className = '' }: { className?: string }) {
                   >
                     <Info className="h-4 w-4 shrink-0" />
                     {t.nav.about}
+                  </Link>
+
+                  <Link
+                    to="/privacy-policy"
+                    onClick={close}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                      privacyActive
+                        ? 'bg-gold-500/15 text-gold-300'
+                        : 'text-royal-200 hover:bg-royal-900 hover:text-gold-300'
+                    }`}
+                  >
+                    <ShieldCheck className="h-4 w-4 shrink-0" />
+                    {tr('سیاسەتی تایبەتمەندی', 'سياسة الخصوصية', 'Privacy Policy')}
                   </Link>
 
                   {profile && (

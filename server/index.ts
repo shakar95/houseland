@@ -1759,6 +1759,23 @@ if (process.env.NODE_ENV === 'production') {
     res.sendFile(indexHtmlPath);
   }));
 
+  app.get(['/privacy-policy', '/privacy'], (_req, res) => {
+    try {
+      const html = getIndexHtml()
+        .replace(/<title>[\s\S]*?<\/title>/i, '<title>Privacy Policy — Houseland Real Estate</title>')
+        .replace(
+          /<meta[^>]+name="description"[^>]*>/i,
+          '<meta name="description" content="Privacy Policy for Houseland Real Estate (com.houseland.app) covering data collection, permissions, third-party services, and account deletion." />',
+        );
+      res.set('Content-Type', 'text/html; charset=utf-8');
+      res.send(html);
+      return;
+    } catch {
+      /* fallback to default index.html */
+    }
+    res.sendFile(indexHtmlPath);
+  });
+
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();
     res.sendFile(indexHtmlPath);

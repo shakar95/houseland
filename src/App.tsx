@@ -11,6 +11,7 @@ import { SubmitPropertyPage } from '@/pages/SubmitPropertyPage';
 import { MyPropertiesPage } from '@/pages/MyPropertiesPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { AboutPage } from '@/pages/AboutPage';
+import { PrivacyPolicyPage } from '@/pages/PrivacyPolicyPage';
 import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
 import { DashboardLayout } from '@/pages/dashboard/DashboardLayout';
 import { AnalyticsPage } from '@/pages/dashboard/AnalyticsPage';
@@ -64,6 +65,8 @@ export default function App() {
               <Route path="/my-properties" element={<MyPropertiesPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/about" element={<AboutPage />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+              <Route path="/privacy" element={<Navigate to="/privacy-policy" replace />} />
             </Route>
             <Route path="/auth/callback" element={<AuthCallbackPage />} />
             <Route path="/dashboard" element={<DashboardLayout />}>
