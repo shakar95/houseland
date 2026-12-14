@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { VideoEmbed } from '@/components/VideoEmbed';
-import { useDeviceRtl } from '@/lib/deviceDirection';
+import { isBackEdgeTouch, useDeviceRtl } from '@/lib/deviceDirection';
+import { isNative } from '@/lib/nativeBridge';
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
@@ -161,6 +162,10 @@ export function PropertyImageLightbox({
 
     if (e.touches.length === 1) {
       const t = e.touches[0];
+      if (isNative && scale <= 1 && isBackEdgeTouch(t.clientX)) {
+        touchStartRef.current = null;
+        return;
+      }
       const now = Date.now();
 
       // Double-tap triggered right on touch-start of 2nd tap

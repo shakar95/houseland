@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { initNativeApp } from '@/lib/nativeBridge';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { initNativeApp, setNativeRouterNavigator } from '@/lib/nativeBridge';
 import { AuthProvider } from '@/context/AuthContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { Layout } from '@/components/layout/Layout';
@@ -31,6 +31,18 @@ function ScrollToTopOnNavigate() {
   return null;
 }
 
+function NativeRouterBridge() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    setNativeRouterNavigator({
+      goBack: () => navigate(-1),
+      goHome: () => navigate('/', { replace: true }),
+    });
+    return () => setNativeRouterNavigator(null);
+  }, [navigate]);
+  return null;
+}
+
 export default function App() {
   useEffect(() => {
     initNativeApp();
@@ -40,6 +52,7 @@ export default function App() {
     <LanguageProvider>
       <AuthProvider>
         <BrowserRouter>
+          <NativeRouterBridge />
           <ScrollToTopOnNavigate />
           <Routes>
             <Route element={<Layout />}>

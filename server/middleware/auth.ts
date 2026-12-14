@@ -73,11 +73,13 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
       .where(or(...lookupConditions))
       .limit(1);
 
-    if (!profile && data.user.email) {
+    if (!profile) {
+      const resolvedEmail = data.user.email?.trim() || `${data.user.id}@apple.houseland.local`;
+      const fallbackName = resolvedEmail.includes('@') ? resolvedEmail.split('@')[0] : 'User';
       const metaName =
         data.user.user_metadata?.full_name ??
         data.user.user_metadata?.name ??
-        data.user.email.split('@')[0];
+        fallbackName;
       const metaPhone =
         typeof data.user.user_metadata?.phone === 'string' && data.user.user_metadata.phone.trim()
           ? data.user.user_metadata.phone.trim()
@@ -85,7 +87,7 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
       const [created] = await db
         .insert(profiles)
         .values({
-          email: data.user.email,
+          email: resolvedEmail,
           fullName: String(metaName || 'User').trim(),
           phone: metaPhone,
           googleAuthId: data.user.id,
@@ -95,10 +97,14 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
       profile = created;
 
       if (!profile) {
+        const lookupAfterConflict = [eq(profiles.googleAuthId, data.user.id)];
+        if (resolvedEmail) {
+          lookupAfterConflict.push(sql`lower(${profiles.email}) = lower(${resolvedEmail})`);
+        }
         const [existing] = await db
           .select()
           .from(profiles)
-          .where(or(eq(profiles.googleAuthId, data.user.id), sql`lower(${profiles.email}) = lower(${userEmail})`))
+          .where(or(...lookupAfterConflict))
           .limit(1);
         if (existing && !existing.googleAuthId) {
           const [updated] = await db

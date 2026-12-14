@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { User, Lock, LogIn, Wrench, Loader2 } from 'lucide-react';
-import { getAccessToken, signInWithApple, signInWithGoogle, signInWithPassword } from '@/lib/supabase';
+import { getAccessToken, isAppleSignInSupported, signInWithApple, signInWithGoogle, signInWithPassword } from '@/lib/supabase';
 import { getAuthErrorKey, getAuthErrorRaw } from '@/lib/authErrors';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -10,7 +10,7 @@ import { useLanguage } from '@/context/LanguageContext';
 const isDev = import.meta.env.DEV;
 
 export function LoginPage() {
-  const { t } = useLanguage();
+  const { t, tr } = useLanguage();
   const { profile, loading, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState(isDev ? 'admin@houseland.iq' : '');
@@ -125,7 +125,9 @@ export function LoginPage() {
 
       <div className="my-6 flex items-center gap-3">
         <div className="h-px flex-1 bg-royal-800" />
-        <span className="text-xs text-royal-500">{t.auth.orGoogle}</span>
+        <span className="text-xs text-royal-500">
+          {isAppleSignInSupported ? t.auth.orGoogle : tr('یان بە گووگڵ', 'أو بواسطة جوجل', 'Or with Google')}
+        </span>
         <div className="h-px flex-1 bg-royal-800" />
       </div>
 
@@ -154,36 +156,38 @@ export function LoginPage() {
           {oauthLoading === 'google' && <Loader2 className="h-4 w-4 animate-spin" />}
           {t.submit.continueGoogle}
         </button>
-        <button
-          type="button"
-          disabled={oauthLoading !== null || submitting}
-          onClick={async () => {
-            setError('');
-            setOauthLoading('apple');
-            try {
-              await signInWithApple();
-              const token = await getAccessToken();
-              if (token) {
-                await refreshProfile();
-                navigate('/');
+        {isAppleSignInSupported && (
+          <button
+            type="button"
+            disabled={oauthLoading !== null || submitting}
+            onClick={async () => {
+              setError('');
+              setOauthLoading('apple');
+              try {
+                await signInWithApple();
+                const token = await getAccessToken();
+                if (token) {
+                  await refreshProfile();
+                  navigate('/');
+                }
+              } catch (err) {
+                setError(getAuthErrorRaw(err));
+              } finally {
+                setOauthLoading(null);
               }
-            } catch (err) {
-              setError(getAuthErrorRaw(err));
-            } finally {
-              setOauthLoading(null);
-            }
-          }}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-black px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-neutral-900 active:scale-[0.98] disabled:opacity-60"
-        >
-          {oauthLoading === 'apple' ? (
-            <Loader2 className="h-4 w-4 animate-spin text-white" />
-          ) : (
-            <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
-            </svg>
-          )}
-          {t.submit.continueApple}
-        </button>
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-black px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-neutral-900 active:scale-[0.98] disabled:opacity-60"
+          >
+            {oauthLoading === 'apple' ? (
+              <Loader2 className="h-4 w-4 animate-spin text-white" />
+            ) : (
+              <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
+              </svg>
+            )}
+            {t.submit.continueApple}
+          </button>
+        )}
       </div>
     </div>
   );

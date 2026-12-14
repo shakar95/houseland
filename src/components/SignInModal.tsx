@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Home, Loader2, Lock, LogIn, User, X } from 'lucide-react';
-import { getAccessToken, signInWithApple, signInWithGoogle, signInWithPassword } from '@/lib/supabase';
+import { getAccessToken, isAppleSignInSupported, signInWithApple, signInWithGoogle, signInWithPassword } from '@/lib/supabase';
 import { getAuthErrorKey, getAuthErrorRaw } from '@/lib/authErrors';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -14,7 +14,7 @@ type SignInModalProps = {
 };
 
 export function SignInModal({ open, onClose, onSuccess }: SignInModalProps) {
-  const { t } = useLanguage();
+  const { t, tr } = useLanguage();
   const { profile, refreshProfile } = useAuth();
   const [visible, setVisible] = useState(false);
   const [active, setActive] = useState(false);
@@ -135,7 +135,15 @@ export function SignInModal({ open, onClose, onSuccess }: SignInModalProps) {
         <h2 id="signin-modal-title" className="mt-5 text-center text-lg font-semibold text-white">
           {t.submit.signInTitle}
         </h2>
-        <p className="mt-2 text-center text-sm leading-relaxed text-royal-300">{t.submit.signInDesc}</p>
+        <p className="mt-2 text-center text-sm leading-relaxed text-royal-300">
+          {isAppleSignInSupported
+            ? t.submit.signInDesc
+            : tr(
+                'بە گووگڵ خۆت تۆمار بکە و موڵکەکەت بنێرە بۆ پێداچوونەوە.',
+                'سجل الدخول بجوجل وأرسل عقارك للمراجعة.',
+                'Sign in with Google to submit your property for review.',
+              )}
+        </p>
 
         <div className="mt-6 space-y-3">
           <button
@@ -164,31 +172,33 @@ export function SignInModal({ open, onClose, onSuccess }: SignInModalProps) {
             {t.submit.continueGoogle}
           </button>
 
-          <button
-            type="button"
-            disabled={oauthLoading !== null || submitting}
-            onClick={async () => {
-              setError('');
-              setOauthLoading('apple');
-              try {
-                await signInWithApple();
-                const token = await getAccessToken();
-                if (token) {
-                  await refreshProfile();
-                  onSuccess?.();
-                  close();
+          {isAppleSignInSupported && (
+            <button
+              type="button"
+              disabled={oauthLoading !== null || submitting}
+              onClick={async () => {
+                setError('');
+                setOauthLoading('apple');
+                try {
+                  await signInWithApple();
+                  const token = await getAccessToken();
+                  if (token) {
+                    await refreshProfile();
+                    onSuccess?.();
+                    close();
+                  }
+                } catch (err) {
+                  setError(getAuthErrorRaw(err));
+                } finally {
+                  setOauthLoading(null);
                 }
-              } catch (err) {
-                setError(getAuthErrorRaw(err));
-              } finally {
-                setOauthLoading(null);
-              }
-            }}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-black px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-neutral-900 active:scale-[0.98] disabled:opacity-60"
-          >
-            {oauthLoading === 'apple' ? <Loader2 className="h-5 w-5 animate-spin text-white" /> : <AppleIcon />}
-            {t.submit.continueApple}
-          </button>
+              }}
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-black px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-neutral-900 active:scale-[0.98] disabled:opacity-60"
+            >
+              {oauthLoading === 'apple' ? <Loader2 className="h-5 w-5 animate-spin text-white" /> : <AppleIcon />}
+              {t.submit.continueApple}
+            </button>
+          )}
 
           {!showEmail ? (
             <button

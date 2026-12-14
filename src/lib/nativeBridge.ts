@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { App as CapApp } from '@capacitor/app';
@@ -7,6 +7,23 @@ import { Keyboard } from '@capacitor/keyboard';
 import { Network } from '@capacitor/network';
 import { supabase, supabaseConfigured } from './supabase';
 import { setCachedAuthToken } from './authTokenCache';
+import { isBackEdgeTouch, isDeviceRtl, setNativeDeviceLocale } from './deviceDirection';
+
+const NativeAppleAuth = registerPlugin<{
+  getDeviceLocale(): Promise<{ language?: string; isRtl?: boolean }>;
+}>('NativeAppleAuth');
+
+export type NativeRouterNavigator = {
+  goBack: () => void;
+  goHome: () => void;
+};
+
+let routerNavigator: NativeRouterNavigator | null = null;
+let globalOnNavigateBack: (() => boolean) | undefined;
+
+export function setNativeRouterNavigator(nav: NativeRouterNavigator | null) {
+  routerNavigator = nav;
+}
 
 export function emitAuthLoading(active: boolean) {
   if (typeof window !== 'undefined') {
@@ -56,6 +73,21 @@ const OVERLAY_SELECTORS = [
   '[aria-modal="true"]',
 ].join(',');
 
+function getVisibleOverlays(): HTMLElement[] {
+  if (typeof document === 'undefined') return [];
+  return Array.from(document.querySelectorAll<HTMLElement>(OVERLAY_SELECTORS)).filter((el) => {
+    const style = getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    if (parseFloat(style.opacity || '1') <= 0.05) return false;
+    if (style.pointerEvents === 'none') return false;
+    return el.offsetParent !== null || style.position === 'fixed';
+  });
+}
+
+export function hasOpenOverlay(): boolean {
+  return getVisibleOverlays().length > 0;
+}
+
 /** Try to close any visible modal, menu, sheet, lightbox, or dropdown in the DOM. */
 function tryCloseOpenOverlay(): boolean {
   if (typeof document === 'undefined') return false;
@@ -66,10 +98,8 @@ function tryCloseOpenOverlay(): boolean {
     return true;
   }
 
-  // 2. Check for any mounted overlay/dialog/menu/dropdown
-  const overlays = Array.from(document.querySelectorAll<HTMLElement>(OVERLAY_SELECTORS)).filter(
-    (el) => el.offsetParent !== null || getComputedStyle(el).position === 'fixed'
-  );
+  // 2. Check for any mounted & truly visible overlay/dialog/menu/dropdown
+  const overlays = getVisibleOverlays();
   if (overlays.length === 0) return false;
 
   // Dispatch Escape key (handled by SignInModal, AppMenu, FilterPopup, NeighborhoodSelect, etc.)
@@ -105,8 +135,265 @@ function tryCloseOpenOverlay(): boolean {
 }
 
 let lastExitPromptAt = 0;
+let lastBackActionAt = 0;
 let toastEl: HTMLDivElement | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+function isHomePath(): boolean {
+  if (typeof window === 'undefined') return true;
+  return window.location.pathname === '/' || window.location.pathname === '/listings';
+}
+
+export function performAppBack(opts?: {
+  canGoBack?: boolean;
+  allowExitOnHome?: boolean;
+}): boolean {
+  const now = Date.now();
+  if (now - lastBackActionAt < 350) {
+    return false;
+  }
+  lastBackActionAt = now;
+
+  // a) Registered component handlers (LIFO)
+  for (let i = backHandlers.length - 1; i >= 0; i--) {
+    if (backHandlers[i]()) return true;
+  }
+
+  // b) Optional global interceptor
+  if (globalOnNavigateBack && globalOnNavigateBack()) {
+    return true;
+  }
+
+  // c) Close any open modal, lightbox, filter sheet, menu, or dropdown
+  if (tryCloseOpenOverlay()) {
+    return true;
+  }
+
+  // d) Navigate back within app history
+  if (!isHomePath()) {
+    const historyIdx =
+      typeof window.history.state?.idx === 'number' ? window.history.state.idx : null;
+    const hasSpaHistory =
+      historyIdx !== null ? historyIdx > 0 : Boolean(opts?.canGoBack && window.history.length > 1);
+
+    if (routerNavigator) {
+      if (hasSpaHistory) {
+        routerNavigator.goBack();
+      } else {
+        routerNavigator.goHome();
+      }
+      return true;
+    }
+
+    if (hasSpaHistory) {
+      window.history.back();
+    } else {
+      window.location.assign('/');
+    }
+    return true;
+  }
+
+  // e) On home screen: double-back within 2 seconds to exit
+  if (opts?.allowExitOnHome) {
+    if (now - lastExitPromptAt < 2000) {
+      CapApp.exitApp();
+    } else {
+      lastExitPromptAt = now;
+      void nativeHaptics.light();
+      showExitToast();
+    }
+  }
+  return false;
+}
+
+async function syncNativeDeviceLocale() {
+  if (!isNative) return;
+  try {
+    if (platform === 'ios') {
+      const res = await NativeAppleAuth.getDeviceLocale();
+      if (res && (typeof res.isRtl === 'boolean' || res.language)) {
+        setNativeDeviceLocale(res.language, res.isRtl);
+      }
+      return;
+    }
+    if (platform === 'android') {
+      const res = await CapApp.getAppLanguage();
+      if (res?.value) {
+        setNativeDeviceLocale(res.value);
+      }
+    }
+  } catch (err) {
+    console.warn('[Native] syncNativeDeviceLocale error:', err);
+  }
+}
+
+let edgeGestureInstalled = false;
+
+function installEdgeSwipeBackGesture() {
+  if (!isNative || edgeGestureInstalled || typeof window === 'undefined') return;
+  edgeGestureInstalled = true;
+
+  const THRESHOLD_PX = 68;
+  const FLICK_MS = 280;
+  const FLICK_MIN_PX = 36;
+
+  let tracking = false;
+  let startX = 0;
+  let startY = 0;
+  let startTime = 0;
+  let activeRtl = false;
+  let horizontalLocked = false;
+  let crossedThreshold = false;
+  let indicatorEl: HTMLDivElement | null = null;
+
+  const ensureIndicator = (rtlEdge: boolean) => {
+    if (!indicatorEl) {
+      indicatorEl = document.createElement('div');
+      indicatorEl.setAttribute('aria-hidden', 'true');
+      indicatorEl.style.cssText = [
+        'position:fixed',
+        'top:50%',
+        'width:42px',
+        'height:42px',
+        'border-radius:9999px',
+        'display:flex',
+        'align-items:center',
+        'justify-content:center',
+        'background:rgba(10,22,52,0.92)',
+        'color:#f5d576',
+        'border:1px solid rgba(212,160,23,0.45)',
+        'box-shadow:0 8px 24px rgba(0,0,0,0.45)',
+        'pointer-events:none',
+        'z-index:99998',
+        'opacity:0',
+        'transition:opacity 0.12s ease, background 0.12s ease, color 0.12s ease',
+      ].join(';');
+      document.body.appendChild(indicatorEl);
+    }
+    indicatorEl.style.left = rtlEdge ? 'auto' : '10px';
+    indicatorEl.style.right = rtlEdge ? '10px' : 'auto';
+    indicatorEl.innerHTML = rtlEdge
+      ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>'
+      : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>';
+    return indicatorEl;
+  };
+
+  const hideIndicator = () => {
+    if (indicatorEl) {
+      indicatorEl.style.opacity = '0';
+      indicatorEl.style.transform = 'translate3d(0,-50%,0) scale(0.8)';
+    }
+  };
+
+  const reset = () => {
+    tracking = false;
+    horizontalLocked = false;
+    crossedThreshold = false;
+    hideIndicator();
+  };
+
+  window.addEventListener(
+    'touchstart',
+    (e: TouchEvent) => {
+      if (e.touches.length !== 1) {
+        reset();
+        return;
+      }
+      const canHandleBack =
+        !isHomePath() ||
+        hasOpenOverlay() ||
+        backHandlers.length > 0 ||
+        Boolean(document.fullscreenElement);
+      if (!canHandleBack) {
+        tracking = false;
+        return;
+      }
+
+      const touch = e.touches[0];
+      if (!isBackEdgeTouch(touch.clientX)) {
+        tracking = false;
+        return;
+      }
+
+      tracking = true;
+      startX = touch.clientX;
+      startY = touch.clientY;
+      startTime = Date.now();
+      activeRtl = isDeviceRtl();
+      horizontalLocked = false;
+      crossedThreshold = false;
+    },
+    { passive: true },
+  );
+
+  window.addEventListener(
+    'touchmove',
+    (e: TouchEvent) => {
+      if (!tracking || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      const progress = activeRtl ? -dx : dx;
+
+      if (!horizontalLocked) {
+        if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+          reset();
+          return;
+        }
+        if (progress > 12 && Math.abs(dx) > Math.abs(dy)) {
+          horizontalLocked = true;
+        } else {
+          return;
+        }
+      }
+
+      if (progress <= 0) {
+        hideIndicator();
+        return;
+      }
+
+      const el = ensureIndicator(activeRtl);
+      const clamped = Math.min(progress, THRESHOLD_PX + 28);
+      const ratio = Math.min(clamped / THRESHOLD_PX, 1);
+      const shiftX = activeRtl ? -Math.min(progress * 0.35, 28) : Math.min(progress * 0.35, 28);
+      el.style.opacity = String(0.35 + ratio * 0.65);
+      el.style.transform = `translate3d(${shiftX}px, -50%, 0) scale(${0.85 + ratio * 0.2})`;
+
+      const nowReady = progress >= THRESHOLD_PX;
+      if (nowReady && !crossedThreshold) {
+        crossedThreshold = true;
+        el.style.background = 'rgba(212,160,23,0.96)';
+        el.style.color = '#060d1f';
+        void nativeHaptics.light();
+      } else if (!nowReady && crossedThreshold) {
+        crossedThreshold = false;
+        el.style.background = 'rgba(10,22,52,0.92)';
+        el.style.color = '#f5d576';
+      }
+    },
+    { passive: true },
+  );
+
+  window.addEventListener(
+    'touchend',
+    (e: TouchEvent) => {
+      if (!tracking) return;
+      const touch = e.changedTouches[0];
+      const endX = touch ? touch.clientX : startX;
+      const progress = activeRtl ? startX - endX : endX - startX;
+      const elapsed = Date.now() - startTime;
+      const wasLocked = horizontalLocked;
+      reset();
+
+      if (wasLocked && (progress >= THRESHOLD_PX || (elapsed < FLICK_MS && progress >= FLICK_MIN_PX))) {
+        performAppBack({ allowExitOnHome: false });
+      }
+    },
+    { passive: true },
+  );
+
+  window.addEventListener('touchcancel', reset, { passive: true });
+}
 
 function showExitToast() {
   if (typeof document === 'undefined') return;
@@ -154,8 +441,22 @@ let initialized = false;
 
 /** Initialize native platform features */
 export async function initNativeApp(onNavigateBack?: () => boolean) {
+  globalOnNavigateBack = onNavigateBack;
   if (!isNative || initialized) return;
   initialized = true;
+
+  await syncNativeDeviceLocale();
+  installEdgeSwipeBackGesture();
+
+  try {
+    await CapApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) {
+        void syncNativeDeviceLocale();
+      }
+    });
+  } catch (err) {
+    console.warn('[Native] appStateChange listener error:', err);
+  }
 
   try {
     // 1. Status Bar styling
@@ -178,41 +479,7 @@ export async function initNativeApp(onNavigateBack?: () => boolean) {
   try {
     // 3. Android Hardware Back Button & Edge-Swipe Back Gesture handling
     await CapApp.addListener('backButton', ({ canGoBack }) => {
-      // a) Registered component handlers (LIFO)
-      for (let i = backHandlers.length - 1; i >= 0; i--) {
-        if (backHandlers[i]()) return;
-      }
-
-      // b) Optional global interceptor
-      if (onNavigateBack && onNavigateBack()) {
-        return;
-      }
-
-      // c) Close any open modal, lightbox, filter sheet, menu, or dropdown
-      if (tryCloseOpenOverlay()) {
-        return;
-      }
-
-      // d) Navigate back within app history
-      const isHome = window.location.pathname === '/' || window.location.pathname === '/listings';
-      if (!isHome) {
-        if (canGoBack && window.history.length > 1) {
-          window.history.back();
-        } else {
-          window.location.assign('/');
-        }
-        return;
-      }
-
-      // e) On home screen: double-back within 2 seconds to exit
-      const now = Date.now();
-      if (now - lastExitPromptAt < 2000) {
-        CapApp.exitApp();
-      } else {
-        lastExitPromptAt = now;
-        void nativeHaptics.light();
-        showExitToast();
-      }
+      performAppBack({ canGoBack, allowExitOnHome: true });
     });
   } catch (err) {
     console.warn('[Native] BackButton listener error:', err);

@@ -14,6 +14,18 @@ interface NativeGoogleAuthPlugin {
 
 const NativeGoogleAuth = registerPlugin<NativeGoogleAuthPlugin>('NativeGoogleAuth');
 
+interface NativeAppleAuthPlugin {
+  signIn(): Promise<{
+    idToken: string;
+    nonce: string;
+    email?: string;
+    givenName?: string;
+    familyName?: string;
+  }>;
+}
+
+const NativeAppleAuth = registerPlugin<NativeAppleAuthPlugin>('NativeAppleAuth');
+
 async function openNativeOAuthUrl(url: string) {
   if (Capacitor.getPlatform() === 'android') {
     await NativeGoogleAuth.openExternalUrl({ url });
@@ -50,6 +62,8 @@ export const supabase: SupabaseClient = supabaseConfigured
   : (null as unknown as SupabaseClient);
 
 const NATIVE_OAUTH_REDIRECT = 'com.houseland.app://auth/callback';
+
+export const isAppleSignInSupported = Capacitor.getPlatform() !== 'android';
 
 export async function signInWithGoogle() {
   if (!supabaseConfigured) {
@@ -115,6 +129,44 @@ export async function signInWithApple() {
     alert('Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env');
     return;
   }
+
+  // iOS Native Sign in with Apple sheet -> Supabase signInWithIdToken
+  if (Capacitor.getPlatform() === 'ios') {
+    try {
+      const result = await NativeAppleAuth.signIn();
+      if (result?.idToken) {
+        notifyAuthLoading(true);
+        try {
+          clearAuthTokenCache();
+          const { data, error } = await supabase.auth.signInWithIdToken({
+            provider: 'apple',
+            token: result.idToken,
+            nonce: result.nonce,
+          });
+          if (error) throw error;
+          setCachedAuthToken(data.session?.access_token ?? null);
+          if (result.givenName || result.familyName) {
+            const fullName = [result.givenName, result.familyName].filter(Boolean).join(' ').trim();
+            if (fullName) {
+              await supabase.auth.updateUser({ data: { full_name: fullName } }).catch(() => {});
+            }
+          }
+          return;
+        } catch (tokenErr) {
+          notifyAuthLoading(false);
+          throw tokenErr;
+        }
+      }
+    } catch (err: any) {
+      notifyAuthLoading(false);
+      const code = String(err?.code || err?.message || '');
+      if (code.includes('CANCELED') || code.includes('1001') || code.includes('canceled')) {
+        return;
+      }
+      throw err;
+    }
+  }
+
   if (Capacitor.isNativePlatform()) {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'apple',

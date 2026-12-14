@@ -6,7 +6,8 @@ import { VideoEmbed } from '@/components/VideoEmbed';
 import { PropertyImageLightbox } from '@/components/PropertyImageLightbox';
 import { prefetchPropertyVideo } from '@/lib/videoPrefetch';
 import { resolveThumbnailUrl, isRealVideoUrl } from '@/lib/media';
-import { useDeviceRtl } from '@/lib/deviceDirection';
+import { isBackEdgeTouch, useDeviceRtl } from '@/lib/deviceDirection';
+import { isNative } from '@/lib/nativeBridge';
 
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200';
@@ -219,6 +220,7 @@ export function PropertyImageGallery({ images, videoUrl, imageCount, alt, classN
   const onTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
     const t = e.touches[0];
+    if (isNative && isBackEdgeTouch(t.clientX)) return;
     touchStartRef.current = { x: t.clientX, y: t.clientY, time: Date.now() };
     isSwipingRef.current = null;
   };
