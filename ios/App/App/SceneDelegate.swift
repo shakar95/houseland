@@ -233,7 +233,8 @@ public class NativeAppleAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorization
             if let authError = error as? ASAuthorizationError, authError.code == .canceled {
                 call.reject("Sign in canceled", "CANCELED", error)
             } else {
-                call.reject(error.localizedDescription, "APPLE_AUTH_ERROR", error)
+                let nsErr = error as NSError
+                call.reject("Apple Sign-In error (\(nsErr.domain) \(nsErr.code)): \(error.localizedDescription)", "APPLE_AUTH_ERROR", error)
             }
         }
     }
