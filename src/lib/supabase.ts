@@ -22,9 +22,37 @@ interface NativeAppleAuthPlugin {
     givenName?: string;
     familyName?: string;
   }>;
+  startWebAuth(options: { url: string; callbackScheme?: string }): Promise<{ url: string }>;
 }
 
 const NativeAppleAuth = registerPlugin<NativeAppleAuthPlugin>('NativeAppleAuth');
+
+async function completeSupabaseCallbackUrl(callbackUrl: string): Promise<boolean> {
+  const parsed = new URL(callbackUrl);
+  const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+  const accessToken = hashParams.get('access_token') || parsed.searchParams.get('access_token');
+  const refreshToken = hashParams.get('refresh_token') || parsed.searchParams.get('refresh_token');
+  const code = parsed.searchParams.get('code');
+
+  if (accessToken && refreshToken) {
+    clearAuthTokenCache();
+    const { data, error } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
+    if (error) throw error;
+    setCachedAuthToken(data.session?.access_token ?? accessToken);
+    return true;
+  }
+  if (code) {
+    clearAuthTokenCache();
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) throw error;
+    setCachedAuthToken(data.session?.access_token ?? null);
+    return true;
+  }
+  return false;
+}
 
 async function openNativeOAuthUrl(url: string) {
   if (Capacitor.getPlatform() === 'android') {
@@ -114,6 +142,28 @@ export async function signInWithGoogle() {
     });
     if (error) throw error;
     if (data?.url) {
+      // On iOS, use in-app ASWebAuthenticationSession sheet instead of jumping out to Safari/Chrome
+      if (Capacitor.getPlatform() === 'ios') {
+        try {
+          const authRes = await NativeAppleAuth.startWebAuth({
+            url: data.url,
+            callbackScheme: 'com.houseland.app',
+          });
+          if (authRes?.url) {
+            notifyAuthLoading(true);
+            try {
+              await completeSupabaseCallbackUrl(authRes.url);
+            } finally {
+              notifyAuthLoading(false);
+            }
+          }
+          return;
+        } catch (iosErr: any) {
+          const errCode = String(iosErr?.code || '');
+          if (errCode === 'CANCELED') return;
+          console.warn('[Auth] iOS ASWebAuthenticationSession failed, falling back to system browser:', iosErr);
+        }
+      }
       await openNativeOAuthUrl(data.url);
     }
     return;

@@ -200,6 +200,10 @@ export function SignInModal({ open, onClose, onSuccess }: SignInModalProps) {
             </button>
           )}
 
+          {error && !showEmail && (
+            <p className="rounded-lg bg-red-500/15 px-3 py-2 text-center text-xs text-red-300">{error}</p>
+          )}
+
           {!showEmail ? (
             <button
               type="button"

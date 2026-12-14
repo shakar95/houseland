@@ -29,17 +29,19 @@ private func resolveDeviceLocale() -> (language: String, isRtl: Bool) {
 }
 
 @objc(NativeAppleAuthPlugin)
-public class NativeAppleAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+public class NativeAppleAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding, ASWebAuthenticationPresentationContextProviding {
     public let identifier = "NativeAppleAuthPlugin"
     public let jsName = "NativeAppleAuth"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "startWebAuth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getDeviceLocale", returnType: CAPPluginReturnPromise),
     ]
 
     private var pendingCall: CAPPluginCall?
     private var currentRawNonce: String?
     private var activeController: ASAuthorizationController?
+    private var activeWebAuthSession: ASWebAuthenticationSession?
 
     private func randomNonceString(length: Int = 32) -> String {
         let charset = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._")
@@ -112,6 +114,62 @@ public class NativeAppleAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorization
             controller.presentationContextProvider = self
             self.activeController = controller
             controller.performRequests()
+        }
+    }
+
+    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        if let win = self.bridge?.viewController?.view.window {
+            return win
+        }
+        if let scene = UIApplication.shared.connectedScenes
+            .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene,
+           let win = scene.windows.first(where: { $0.isKeyWindow }) ?? scene.windows.first {
+            return win
+        }
+        return UIWindow()
+    }
+
+    @objc public func startWebAuth(_ call: CAPPluginCall) {
+        guard let urlStr = call.getString("url"), let url = URL(string: urlStr) else {
+            call.reject("Invalid auth URL", "INVALID_URL")
+            return
+        }
+        let callbackScheme = call.getString("callbackScheme") ?? "com.houseland.app"
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else {
+                call.reject("Plugin deallocated", "WEB_AUTH_ERROR")
+                return
+            }
+
+            self.activeWebAuthSession?.cancel()
+            self.activeWebAuthSession = nil
+
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackScheme) { [weak self] callbackURL, error in
+                DispatchQueue.main.async {
+                    self?.activeWebAuthSession = nil
+                    if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
+                        call.reject("Sign in canceled", "CANCELED", error)
+                        return
+                    }
+                    if let error = error {
+                        call.reject(error.localizedDescription, "WEB_AUTH_ERROR", error)
+                        return
+                    }
+                    guard let callbackURL = callbackURL else {
+                        call.reject("No callback URL returned", "WEB_AUTH_ERROR")
+                        return
+                    }
+                    call.resolve(["url": callbackURL.absoluteString])
+                }
+            }
+            session.presentationContextProvider = self
+            session.prefersEphemeralWebBrowserSession = false
+            self.activeWebAuthSession = session
+            if !session.start() {
+                self.activeWebAuthSession = nil
+                call.reject("Failed to start authentication session", "WEB_AUTH_ERROR")
+            }
         }
     }
 
