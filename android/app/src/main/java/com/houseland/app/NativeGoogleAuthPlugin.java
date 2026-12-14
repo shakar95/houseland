@@ -16,6 +16,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignInClient;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes;
 import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.CommonStatusCodes;
 import com.google.android.gms.tasks.Task;
 
 @CapacitorPlugin(name = "NativeGoogleAuth")
@@ -99,7 +100,10 @@ public class NativeGoogleAuthPlugin extends Plugin {
             call.resolve(ret);
         } catch (ApiException e) {
             int code = e.getStatusCode();
-            if (code == GoogleSignInStatusCodes.SIGN_IN_CANCELLED || result.getResultCode() == Activity.RESULT_CANCELED) {
+            // IMPORTANT: Do NOT check result.getResultCode() == Activity.RESULT_CANCELED here!
+            // Play Services returns RESULT_CANCELED for real errors like 10 (DEVELOPER_ERROR)
+            // and 12500 (SIGN_IN_FAILED). Only explicit status codes 12501 / 16 mean user canceled.
+            if (code == GoogleSignInStatusCodes.SIGN_IN_CANCELLED || code == CommonStatusCodes.CANCELED) {
                 call.reject("User canceled sign-in", "CANCELED");
             } else {
                 call.reject("Google Sign-In failed (" + code + "): " + e.getMessage(), String.valueOf(code));

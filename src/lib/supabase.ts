@@ -95,12 +95,12 @@ export async function signInWithGoogle() {
       }
     } catch (err: any) {
       notifyAuthLoading(false);
-      const code = String(err?.code || err?.message || '');
+      const errCode = String(err?.code || '');
       // Do not launch browser if user deliberately closed/cancelled the native account picker
-      if (code.includes('CANCELED') || code.includes('12501') || code.includes('canceled')) {
+      if (errCode === 'CANCELED' || errCode === '12501' || errCode === '16') {
         return;
       }
-      console.warn('[Auth] Native Google Sign-In unavailable, falling back to OAuth:', err);
+      console.warn('[Auth] Native Google Sign-In failed, falling back to OAuth:', errCode, err?.message || err);
     }
   }
 
