@@ -124,11 +124,12 @@ export async function signInWithGoogle() {
     } catch (err: any) {
       notifyAuthLoading(false);
       const errCode = String(err?.code || '');
-      // Do not launch browser if user deliberately closed/cancelled the native account picker
+      // Do not show error if user deliberately closed/cancelled the native account picker
       if (errCode === 'CANCELED' || errCode === '12501' || errCode === '16') {
         return;
       }
-      console.warn('[Auth] Native Google Sign-In failed, falling back to OAuth:', errCode, err?.message || err);
+      console.warn('[Auth] Native Google Sign-In failed:', errCode, err?.message || err);
+      throw err;
     }
   }
 
