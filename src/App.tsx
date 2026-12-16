@@ -12,6 +12,7 @@ import { MyPropertiesPage } from '@/pages/MyPropertiesPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { AboutPage } from '@/pages/AboutPage';
 import { PrivacyPolicyPage } from '@/pages/PrivacyPolicyPage';
+import { AccountSettingsPage } from '@/pages/AccountSettingsPage';
 import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
 import { DashboardLayout } from '@/pages/dashboard/DashboardLayout';
 import { AnalyticsPage } from '@/pages/dashboard/AnalyticsPage';
@@ -63,6 +64,7 @@ export default function App() {
               <Route path="/property/:code/edit" element={<EditPropertyPage />} />
               <Route path="/submit" element={<SubmitPropertyPage />} />
               <Route path="/my-properties" element={<MyPropertiesPage />} />
+              <Route path="/account" element={<AccountSettingsPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />

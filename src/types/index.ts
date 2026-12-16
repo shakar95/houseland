@@ -47,6 +47,8 @@ export interface Property {
   code: string;
   title: string;
   description?: string;
+  descriptionAr?: string | null;
+  descriptionEn?: string | null;
   propertyType: string;
   transactionType: string;
   areaSqm: number;
@@ -56,6 +58,8 @@ export interface Property {
   streetWidth2?: number | null;
   isCorner?: boolean;
   nearestLandmark?: string | null;
+  nearestLandmarkAr?: string | null;
+  nearestLandmarkEn?: string | null;
   price: number;
   currency: string;
   floors?: number | null;

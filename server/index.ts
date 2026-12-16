@@ -9,6 +9,7 @@ import { agencySettings, staff, profiles, properties, analytics, contracts, crmE
 import { eq, desc, and, or, sql, inArray, ilike, count, asc } from 'drizzle-orm';
 import { requireAuth, optionalAuth, requireRole, type AuthRequest } from './middleware/auth.js';
 import { generatePropertyCode } from './utils/propertyCode.js';
+import { translatePropertyTexts } from './utils/geminiTranslate.js';
 import { ensureTestUsers } from './ensureTestUsers.js';
 import {
   listSalesTeamMembers,
@@ -980,10 +981,17 @@ app.post('/api/properties', requireAuth, wrap(async (req: AuthRequest, res) => {
   // Staff/admin listings go live immediately; personal/client submissions wait for admin approval
   const status = isStaffOrAdmin ? 'APPROVED' : 'PENDING';
 
+  // Auto-translate Kurdish description & nearestLandmark into Arabic and English via Gemini
+  const translations = await translatePropertyTexts({
+    description: sanitized.description,
+    nearestLandmark: sanitized.nearestLandmark,
+  });
+
   const [property] = await db
     .insert(properties)
     .values({
       ...sanitized,
+      ...translations,
       videoLink: resolvedVideoLink,
       ...media,
       code,
@@ -1206,12 +1214,98 @@ app.patch('/api/properties/:id', requireAuth, wrap(async (req: AuthRequest, res)
     }
   }
 
+  // Re-translate description / nearestLandmark via Gemini whenever live text changes
+  if ('description' in finalUpdateData || 'nearestLandmark' in finalUpdateData) {
+    const nextDesc =
+      'description' in finalUpdateData
+        ? String(finalUpdateData.description ?? '')
+        : existing.description;
+    const nextLandmark =
+      'nearestLandmark' in finalUpdateData
+        ? (finalUpdateData.nearestLandmark as string | null)
+        : existing.nearestLandmark;
+    const descChanged = 'description' in finalUpdateData && nextDesc !== existing.description;
+    const landmarkChanged =
+      'nearestLandmark' in finalUpdateData && nextLandmark !== existing.nearestLandmark;
+
+    if (descChanged || landmarkChanged) {
+      const translated = await translatePropertyTexts({
+        description: descChanged ? nextDesc : null,
+        nearestLandmark: landmarkChanged ? nextLandmark : null,
+      });
+      if (descChanged) {
+        finalUpdateData.descriptionAr = translated.descriptionAr;
+        finalUpdateData.descriptionEn = translated.descriptionEn;
+      }
+      if (landmarkChanged) {
+        finalUpdateData.nearestLandmarkAr = translated.nearestLandmarkAr;
+        finalUpdateData.nearestLandmarkEn = translated.nearestLandmarkEn;
+      }
+    }
+  }
+
   const [property] = await db.update(properties)
     .set(finalUpdateData)
     .where(eq(properties.id, existing.id))
     .returning();
   invalidateListingCache();
   res.json(property);
+}));
+
+// On-demand translation for existing properties that were created before Gemini translation was enabled
+app.post('/api/properties/:id/translate', wrap(async (req, res) => {
+  const target = param(req.params.id);
+  const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(target);
+  const matchCond = isUuid
+    ? or(eq(properties.id, target), eq(properties.code, target))
+    : eq(properties.code, target);
+
+  const [existing] = await db.select().from(properties).where(matchCond).limit(1);
+  if (!existing) {
+    res.status(404).json({ error: 'Property not found' });
+    return;
+  }
+
+  const needsDesc = Boolean(existing.description?.trim()) && (!existing.descriptionAr || !existing.descriptionEn);
+  const needsLandmark =
+    Boolean(existing.nearestLandmark?.trim()) && (!existing.nearestLandmarkAr || !existing.nearestLandmarkEn);
+
+  if (!needsDesc && !needsLandmark) {
+    res.json({
+      descriptionAr: existing.descriptionAr ?? null,
+      descriptionEn: existing.descriptionEn ?? null,
+      nearestLandmarkAr: existing.nearestLandmarkAr ?? null,
+      nearestLandmarkEn: existing.nearestLandmarkEn ?? null,
+    });
+    return;
+  }
+
+  const translated = await translatePropertyTexts({
+    description: needsDesc ? existing.description : null,
+    nearestLandmark: needsLandmark ? existing.nearestLandmark : null,
+  });
+
+  const patch: Record<string, unknown> = {};
+  if (needsDesc && (translated.descriptionAr || translated.descriptionEn)) {
+    patch.descriptionAr = translated.descriptionAr;
+    patch.descriptionEn = translated.descriptionEn;
+  }
+  if (needsLandmark && (translated.nearestLandmarkAr || translated.nearestLandmarkEn)) {
+    patch.nearestLandmarkAr = translated.nearestLandmarkAr;
+    patch.nearestLandmarkEn = translated.nearestLandmarkEn;
+  }
+
+  if (Object.keys(patch).length > 0) {
+    await db.update(properties).set(patch).where(eq(properties.id, existing.id));
+    invalidateListingCache();
+  }
+
+  res.json({
+    descriptionAr: (patch.descriptionAr as string | null) ?? existing.descriptionAr ?? null,
+    descriptionEn: (patch.descriptionEn as string | null) ?? existing.descriptionEn ?? null,
+    nearestLandmarkAr: (patch.nearestLandmarkAr as string | null) ?? existing.nearestLandmarkAr ?? null,
+    nearestLandmarkEn: (patch.nearestLandmarkEn as string | null) ?? existing.nearestLandmarkEn ?? null,
+  });
 }));
 
 app.delete('/api/properties/:id', requireAuth, requireRole('ADMIN'), wrap(async (req, res) => {
@@ -1394,7 +1488,7 @@ app.get('/api/me', requireAuth, wrap(async (req: AuthRequest, res) => {
     phone: effectivePhone,
     needsProfileCompletion: profile.role === 'CLIENT' && !profile.phone?.trim(),
     username: emailToUsername(profile.email),
-    photoUrl: linkedStaff?.photoUrl ?? null,
+    photoUrl: profile.photoUrl || linkedStaff?.photoUrl || null,
     phoneNumber: effectivePhone,
     position: linkedStaff?.position ?? null,
   });
@@ -1403,6 +1497,10 @@ app.get('/api/me', requireAuth, wrap(async (req: AuthRequest, res) => {
 app.put('/api/me/profile', requireAuth, wrap(async (req: AuthRequest, res) => {
   const fullName = String(req.body?.fullName ?? '').trim();
   const phone = String(req.body?.phone ?? '').trim();
+  const hasPhotoField = req.body && 'photoUrl' in req.body;
+  const photoUrl = hasPhotoField
+    ? (typeof req.body.photoUrl === 'string' && req.body.photoUrl.trim() ? req.body.photoUrl.trim() : null)
+    : undefined;
 
   if (fullName.length < 2) {
     res.status(400).json({ error: 'تکایە ناوی تەواوت بنووسە' });
@@ -1415,12 +1513,17 @@ app.put('/api/me/profile', requireAuth, wrap(async (req: AuthRequest, res) => {
     return;
   }
 
+  const updateFields: Record<string, unknown> = {
+    fullName,
+    phone: phone || null,
+  };
+  if (hasPhotoField) {
+    updateFields.photoUrl = photoUrl;
+  }
+
   const [updated] = await db
     .update(profiles)
-    .set({
-      fullName,
-      phone: phone || null,
-    })
+    .set(updateFields)
     .where(eq(profiles.id, req.userId as string))
     .returning();
 
@@ -1429,16 +1532,30 @@ app.put('/api/me/profile', requireAuth, wrap(async (req: AuthRequest, res) => {
     return;
   }
 
-  // Sync name & phone into Supabase Auth user_metadata so profile stays hydrated across devices
+  // Keep linked staff record in sync if user is staff
+  if (hasPhotoField || fullName || phone) {
+    const staffPatch: Record<string, unknown> = {};
+    if (hasPhotoField) staffPatch.photoUrl = photoUrl;
+    if (phone) staffPatch.phoneNumber = phone;
+    if (Object.keys(staffPatch).length > 0) {
+      await db.update(staff).set(staffPatch).where(eq(staff.profileId, updated.id)).catch(() => {});
+    }
+  }
+
+  // Sync name, phone & avatar into Supabase Auth user_metadata so profile stays hydrated across devices
   if (updated.googleAuthId) {
     try {
       const admin = createSupabaseAdmin();
+      const nextMeta: Record<string, unknown> = {
+        full_name: updated.fullName,
+        phone: updated.phone ?? undefined,
+        profile_completed: Boolean(updated.phone?.trim()),
+      };
+      if (hasPhotoField) {
+        nextMeta.avatar_url = photoUrl ?? '';
+      }
       await admin.auth.admin.updateUserById(updated.googleAuthId, {
-        user_metadata: {
-          full_name: updated.fullName,
-          phone: updated.phone ?? undefined,
-          profile_completed: Boolean(updated.phone?.trim()),
-        },
+        user_metadata: nextMeta,
       });
     } catch (err) {
       console.warn('[Profile] Supabase user_metadata sync warning:', err);

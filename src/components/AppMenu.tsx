@@ -6,18 +6,15 @@ import {
   Check,
   ContactRound,
   Info,
-  KeyRound,
   LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
   ShieldCheck,
-  Trash2,
   User,
+  UserCog,
   X,
 } from 'lucide-react';
-import { ChangePasswordModal } from '@/components/ChangePasswordModal';
-import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import { SignInModal } from '@/components/SignInModal';
 import { SocialLinksBar } from '@/components/SocialLinksBar';
 import { api } from '@/lib/api';
@@ -48,13 +45,12 @@ export function AppMenu({ className = '' }: { className?: string }) {
   const [visible, setVisible] = useState(false);
   const [active, setActive] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [pwModalOpen, setPwModalOpen] = useState(false);
-  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
 
   const aboutActive = location.pathname === '/about';
   const privacyActive = location.pathname === '/privacy-policy';
+  const accountActive = location.pathname === '/account';
   const isStaff = profile?.role === 'ADMIN' || profile?.role === 'STAFF';
 
   const close = useCallback(() => setOpen(false), []);
@@ -266,17 +262,18 @@ export function AppMenu({ className = '' }: { className?: string }) {
 
                   {profile ? (
                     <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          close();
-                          setPwModalOpen(true);
-                        }}
-                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-royal-200 transition hover:bg-royal-900 hover:text-gold-300"
+                      <Link
+                        to="/account"
+                        onClick={close}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                          accountActive
+                            ? 'bg-gold-500/15 text-gold-300'
+                            : 'text-royal-200 hover:bg-royal-900 hover:text-gold-300'
+                        }`}
                       >
-                        <KeyRound className="h-4 w-4 shrink-0" />
-                        {t.auth.changePassword}
-                      </button>
+                        <UserCog className="h-4 w-4 shrink-0" />
+                        {tr('ڕێکخستنی هەژمار', 'إعدادات الحساب', 'Account Settings')}
+                      </Link>
                       <button
                         type="button"
                         onClick={() => {
@@ -288,19 +285,6 @@ export function AppMenu({ className = '' }: { className?: string }) {
                         <LogOut className="h-4 w-4 shrink-0" />
                         {t.auth.signOut}
                       </button>
-                      {profile.role === 'CLIENT' && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            close();
-                            setDeleteAccountOpen(true);
-                          }}
-                          className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-400/90 transition hover:bg-red-950/50 hover:text-red-300"
-                        >
-                          <Trash2 className="h-4 w-4 shrink-0" />
-                          {tr('سڕینەوەی ئەکاونت', 'حذف الحساب', 'Delete Account')}
-                        </button>
-                      )}
                     </>
                   ) : (
                     <button
@@ -332,8 +316,6 @@ export function AppMenu({ className = '' }: { className?: string }) {
           document.body,
         )}
 
-      <ChangePasswordModal open={pwModalOpen} onClose={() => setPwModalOpen(false)} />
-      <DeleteAccountModal open={deleteAccountOpen} onClose={() => setDeleteAccountOpen(false)} />
       <SignInModal open={signInOpen} onClose={() => setSignInOpen(false)} />
     </>
   );

@@ -160,7 +160,57 @@ export function PropertyDetailPage() {
   };
 
   const title = property ? `${enumLabel(property.propertyType)} — ${getNeighborhoodLabelByName(property.neighborhood, neighborhoods, lang)}` : '';
-  const description = property ? propertyDescription(property.code, property.description ?? '') : '';
+  const localizedDescription = property
+    ? lang === 'ar'
+      ? (property.descriptionAr || property.description || '')
+      : lang === 'en'
+        ? (property.descriptionEn || property.description || '')
+        : (property.description ?? '')
+    : '';
+  const description = property ? propertyDescription(property.code, localizedDescription) : '';
+  const localizedNearestLandmark = property
+    ? lang === 'ar'
+      ? (property.nearestLandmarkAr || property.nearestLandmark || '')
+      : lang === 'en'
+        ? (property.nearestLandmarkEn || property.nearestLandmark || '')
+        : (property.nearestLandmark || '')
+    : '';
+
+  // Lazy-translate existing properties that were created before Gemini auto-translation
+  useEffect(() => {
+    if (!property || !fullLoaded || lang === 'ku') return;
+    const needsDesc = Boolean(property.description?.trim()) && (lang === 'ar' ? !property.descriptionAr : !property.descriptionEn);
+    const needsLandmark =
+      Boolean(property.nearestLandmark?.trim()) && (lang === 'ar' ? !property.nearestLandmarkAr : !property.nearestLandmarkEn);
+    if (!needsDesc && !needsLandmark) return;
+
+    let cancelled = false;
+    api
+      .post<{
+        descriptionAr: string | null;
+        descriptionEn: string | null;
+        nearestLandmarkAr: string | null;
+        nearestLandmarkEn: string | null;
+      }>(`/api/properties/${property.id}/translate`, {}, { auth: false })
+      .then((trData) => {
+        if (cancelled) return;
+        setProperty((prev) =>
+          prev && prev.id === property.id
+            ? {
+                ...prev,
+                descriptionAr: trData.descriptionAr ?? prev.descriptionAr,
+                descriptionEn: trData.descriptionEn ?? prev.descriptionEn,
+                nearestLandmarkAr: trData.nearestLandmarkAr ?? prev.nearestLandmarkAr,
+                nearestLandmarkEn: trData.nearestLandmarkEn ?? prev.nearestLandmarkEn,
+              }
+            : prev,
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [property?.id, fullLoaded, lang]);
 
   const getShareUrl = () => {
     const base = getPublicSiteOrigin();
@@ -360,13 +410,13 @@ export function PropertyDetailPage() {
                 </span>
               </div>
             )}
-            {property.nearestLandmark && (
+            {localizedNearestLandmark && (
               <div className="property-detail-stat property-detail-stat--wide">
                 <div className="property-detail-stat-icon">
                   <MapPin className="h-4 w-4" />
                 </div>
                 <span>
-                  {t.property.nearestLandmark}: {property.nearestLandmark}
+                  {t.property.nearestLandmark}: {localizedNearestLandmark}
                 </span>
               </div>
             )}
