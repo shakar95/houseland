@@ -981,17 +981,10 @@ app.post('/api/properties', requireAuth, wrap(async (req: AuthRequest, res) => {
   // Staff/admin listings go live immediately; personal/client submissions wait for admin approval
   const status = isStaffOrAdmin ? 'APPROVED' : 'PENDING';
 
-  // Auto-translate Kurdish description & nearestLandmark into Arabic and English via Gemini
-  const translations = await translatePropertyTexts({
-    description: sanitized.description,
-    nearestLandmark: sanitized.nearestLandmark,
-  });
-
   const [property] = await db
     .insert(properties)
     .values({
       ...sanitized,
-      ...translations,
       videoLink: resolvedVideoLink,
       ...media,
       code,
@@ -1015,6 +1008,25 @@ app.post('/api/properties', requireAuth, wrap(async (req: AuthRequest, res) => {
   await db.insert(analytics).values({ propertyId: property.id });
   invalidateListingCache();
   res.json(property);
+
+  // Translate Kurdish description & nearestLandmark into Arabic & English in the background
+  // so the user gets an instant response on Submit without waiting for Gemini.
+  void translatePropertyTexts({
+    description: sanitized.description,
+    nearestLandmark: sanitized.nearestLandmark,
+  })
+    .then(async (translations) => {
+      if (
+        translations.descriptionAr ||
+        translations.descriptionEn ||
+        translations.nearestLandmarkAr ||
+        translations.nearestLandmarkEn
+      ) {
+        await db.update(properties).set(translations).where(eq(properties.id, property.id));
+        invalidateListingCache();
+      }
+    })
+    .catch((err) => console.warn('[GeminiTranslate] Background create translation error:', err));
 }));
 
 app.post('/api/properties/:id/bump', requireAuth, requireRole('ADMIN', 'STAFF'), wrap(async (req, res) => {
@@ -1214,34 +1226,25 @@ app.patch('/api/properties/:id', requireAuth, wrap(async (req: AuthRequest, res)
     }
   }
 
-  // Re-translate description / nearestLandmark via Gemini whenever live text changes
-  if ('description' in finalUpdateData || 'nearestLandmark' in finalUpdateData) {
-    const nextDesc =
-      'description' in finalUpdateData
-        ? String(finalUpdateData.description ?? '')
-        : existing.description;
-    const nextLandmark =
-      'nearestLandmark' in finalUpdateData
-        ? (finalUpdateData.nearestLandmark as string | null)
-        : existing.nearestLandmark;
-    const descChanged = 'description' in finalUpdateData && nextDesc !== existing.description;
-    const landmarkChanged =
-      'nearestLandmark' in finalUpdateData && nextLandmark !== existing.nearestLandmark;
+  const nextDesc =
+    'description' in finalUpdateData
+      ? String(finalUpdateData.description ?? '')
+      : existing.description;
+  const nextLandmark =
+    'nearestLandmark' in finalUpdateData
+      ? (finalUpdateData.nearestLandmark as string | null)
+      : existing.nearestLandmark;
+  const descChanged = 'description' in finalUpdateData && nextDesc !== existing.description;
+  const landmarkChanged =
+    'nearestLandmark' in finalUpdateData && nextLandmark !== existing.nearestLandmark;
 
-    if (descChanged || landmarkChanged) {
-      const translated = await translatePropertyTexts({
-        description: descChanged ? nextDesc : null,
-        nearestLandmark: landmarkChanged ? nextLandmark : null,
-      });
-      if (descChanged) {
-        finalUpdateData.descriptionAr = translated.descriptionAr;
-        finalUpdateData.descriptionEn = translated.descriptionEn;
-      }
-      if (landmarkChanged) {
-        finalUpdateData.nearestLandmarkAr = translated.nearestLandmarkAr;
-        finalUpdateData.nearestLandmarkEn = translated.nearestLandmarkEn;
-      }
-    }
+  if (descChanged) {
+    finalUpdateData.descriptionAr = null;
+    finalUpdateData.descriptionEn = null;
+  }
+  if (landmarkChanged) {
+    finalUpdateData.nearestLandmarkAr = null;
+    finalUpdateData.nearestLandmarkEn = null;
   }
 
   const [property] = await db.update(properties)
@@ -1250,6 +1253,28 @@ app.patch('/api/properties/:id', requireAuth, wrap(async (req: AuthRequest, res)
     .returning();
   invalidateListingCache();
   res.json(property);
+
+  // Re-translate changed text in the background so edits return immediately
+  if (descChanged || landmarkChanged) {
+    void translatePropertyTexts({
+      description: descChanged ? nextDesc : null,
+      nearestLandmark: landmarkChanged ? nextLandmark : null,
+    })
+      .then(async (translated) => {
+        const patch: Record<string, unknown> = {};
+        if (descChanged) {
+          patch.descriptionAr = translated.descriptionAr;
+          patch.descriptionEn = translated.descriptionEn;
+        }
+        if (landmarkChanged) {
+          patch.nearestLandmarkAr = translated.nearestLandmarkAr;
+          patch.nearestLandmarkEn = translated.nearestLandmarkEn;
+        }
+        await db.update(properties).set(patch).where(eq(properties.id, existing.id));
+        invalidateListingCache();
+      })
+      .catch((err) => console.warn('[GeminiTranslate] Background update translation error:', err));
+  }
 }));
 
 // On-demand translation for existing properties that were created before Gemini translation was enabled

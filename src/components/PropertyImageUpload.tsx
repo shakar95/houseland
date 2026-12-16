@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, X, ChevronRight, ChevronLeft } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { MAX_IMAGE_BYTES, MAX_PROPERTY_IMAGES } from '@/lib/uploadPropertyImages';
+import { MAX_IMAGE_BYTES } from '@/lib/uploadPropertyImages';
 
 type Preview = {
   id: string;
@@ -47,10 +47,7 @@ export function PropertyImageUpload({ files, onChange, disabled, error }: Props)
       return;
     }
 
-    const merged = [...files, ...accepted].slice(0, MAX_PROPERTY_IMAGES);
-    if (files.length + accepted.length > MAX_PROPERTY_IMAGES) {
-      setLocalError(t.submit.imageLimit);
-    }
+    const merged = [...files, ...accepted];
     onChange(merged);
     if (inputRef.current) inputRef.current.value = '';
   };
@@ -128,23 +125,21 @@ export function PropertyImageUpload({ files, onChange, disabled, error }: Props)
           </div>
         ))}
 
-        {files.length < MAX_PROPERTY_IMAGES && (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => inputRef.current?.click()}
-            className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-royal-700/80 bg-royal-900/30 text-royal-300 transition hover:border-gold-400/50 hover:text-gold-300 disabled:opacity-50"
-          >
-            <ImagePlus className="h-6 w-6" />
-            <span className="px-2 text-center text-xs">{t.submit.addImages}</span>
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => inputRef.current?.click()}
+          className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-royal-700/80 bg-royal-900/30 text-royal-300 transition hover:border-gold-400/50 hover:text-gold-300 disabled:opacity-50"
+        >
+          <ImagePlus className="h-6 w-6" />
+          <span className="px-2 text-center text-xs">{t.submit.addImages}</span>
+        </button>
       </div>
 
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept="image/*"
         multiple
         className="hidden"
         onChange={(e) => addFiles(e.target.files)}

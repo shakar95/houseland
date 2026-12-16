@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useState, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { PropertyGridCard } from '@/components/PropertyGridCard';
@@ -31,6 +31,15 @@ function filtersFromSearchParams(params: URLSearchParams): PropertyFilters {
   return f;
 }
 
+function getFilterKey(f: PropertyFilters): string {
+  const q = new URLSearchParams();
+  for (const key of FILTER_KEYS) {
+    const v = f[key];
+    if (v && v !== 'all') q.set(key, v);
+  }
+  return q.toString();
+}
+
 function buildQuery(f: PropertyFilters, page: number, limit: number) {
   const q = new URLSearchParams();
   Object.entries(f).forEach(([k, v]) => {
@@ -41,6 +50,46 @@ function buildQuery(f: PropertyFilters, page: number, limit: number) {
   return `?${q.toString()}`;
 }
 
+type FeedSnapshot = {
+  filterKey: string;
+  properties: Property[];
+  page: number;
+  hasMore: boolean;
+  totalCount: number | undefined;
+  windowScrollY: number;
+  appMainScrollTop: number;
+  savedAt: number;
+};
+
+const SNAPSHOT_TTL_MS = 10 * 60 * 1000;
+let savedFeedSnapshot: FeedSnapshot | null = null;
+
+function getValidSnapshot(filterKey: string): FeedSnapshot | null {
+  if (!savedFeedSnapshot) return null;
+  if (savedFeedSnapshot.filterKey !== filterKey) return null;
+  if (savedFeedSnapshot.properties.length === 0) return null;
+  if (Date.now() - savedFeedSnapshot.savedAt > SNAPSHOT_TTL_MS) return null;
+  return savedFeedSnapshot;
+}
+
+function readScrollPositions() {
+  const appMain = document.querySelector('.app-main') as HTMLElement | null;
+  return {
+    windowScrollY: window.scrollY || document.documentElement.scrollTop || 0,
+    appMainScrollTop: appMain ? appMain.scrollTop : 0,
+  };
+}
+
+function applyScrollPositions(windowScrollY: number, appMainScrollTop: number) {
+  const appMain = document.querySelector('.app-main') as HTMLElement | null;
+  if (appMain && appMainScrollTop > 0) {
+    appMain.scrollTop = appMainScrollTop;
+  }
+  if (windowScrollY > 0) {
+    window.scrollTo({ top: windowScrollY, left: 0, behavior: 'auto' });
+  }
+}
+
 export function ListingsPage() {
   const { t, tr } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -48,8 +97,15 @@ export function ListingsPage() {
     filtersFromSearchParams(searchParams),
   );
 
+  const initialFilterKey = getFilterKey(filters);
+  const restoredSnapshotRef = useRef<FeedSnapshot | null>(getValidSnapshot(initialFilterKey));
+  const skipInitialFetchRef = useRef<boolean>(Boolean(restoredSnapshotRef.current));
+
   const setFilters = useCallback(
     (next: PropertyFilters) => {
+      savedFeedSnapshot = null;
+      restoredSnapshotRef.current = null;
+      skipInitialFetchRef.current = false;
       setFiltersState(next);
       const q = new URLSearchParams();
       for (const key of FILTER_KEYS) {
@@ -60,21 +116,99 @@ export function ListingsPage() {
     },
     [setSearchParams],
   );
-  const [properties, setProperties] = useState<Property[]>([]);
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [properties, setProperties] = useState<Property[]>(
+    () => restoredSnapshotRef.current?.properties ?? [],
+  );
+  const [initialLoading, setInitialLoading] = useState<boolean>(
+    () => !restoredSnapshotRef.current,
+  );
   const [loadingMore, setLoadingMore] = useState(false);
 
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
+  const [page, setPage] = useState<number>(() => restoredSnapshotRef.current?.page ?? 1);
+  const [hasMore, setHasMore] = useState<boolean>(() => restoredSnapshotRef.current?.hasMore ?? true);
 
-  const [totalCount, setTotalCount] = useState<number | undefined>(undefined);
+  const [totalCount, setTotalCount] = useState<number | undefined>(
+    () => restoredSnapshotRef.current?.totalCount,
+  );
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
 
   const observerTarget = useRef<HTMLDivElement | null>(null);
+  const scrollPosRef = useRef({
+    windowScrollY: restoredSnapshotRef.current?.windowScrollY ?? 0,
+    appMainScrollTop: restoredSnapshotRef.current?.appMainScrollTop ?? 0,
+  });
+  const latestStateRef = useRef({
+    filterKey: initialFilterKey,
+    properties,
+    page,
+    hasMore,
+    totalCount,
+  });
+
+  latestStateRef.current = {
+    filterKey: getFilterKey(filters),
+    properties,
+    page,
+    hasMore,
+    totalCount,
+  };
+
+  // Restore exact scroll position before paint when returning from a property detail page
+  useLayoutEffect(() => {
+    const snap = restoredSnapshotRef.current;
+    if (!snap) return;
+    restoredSnapshotRef.current = null;
+
+    applyScrollPositions(snap.windowScrollY, snap.appMainScrollTop);
+    const raf1 = requestAnimationFrame(() => {
+      applyScrollPositions(snap.windowScrollY, snap.appMainScrollTop);
+    });
+    const timer = window.setTimeout(() => {
+      applyScrollPositions(snap.windowScrollY, snap.appMainScrollTop);
+    }, 60);
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      clearTimeout(timer);
+    };
+  }, []);
+
+  // Continuously capture scroll position (both window and .app-main) and persist snapshot on unmount
+  useEffect(() => {
+    const appMain = document.querySelector('.app-main') as HTMLElement | null;
+    const onScroll = () => {
+      scrollPosRef.current = readScrollPositions();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    appMain?.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      appMain?.removeEventListener('scroll', onScroll);
+      const s = latestStateRef.current;
+      if (s.properties.length > 0) {
+        savedFeedSnapshot = {
+          filterKey: s.filterKey,
+          properties: s.properties,
+          page: s.page,
+          hasMore: s.hasMore,
+          totalCount: s.totalCount,
+          windowScrollY: scrollPosRef.current.windowScrollY,
+          appMainScrollTop: scrollPosRef.current.appMainScrollTop,
+          savedAt: Date.now(),
+        };
+      }
+    };
+  }, []);
 
   // Fetch initial batch when filters change
   useEffect(() => {
+    if (skipInitialFetchRef.current && retryTick === 0) {
+      skipInitialFetchRef.current = false;
+      return;
+    }
+
     setPage(1);
     setHasMore(true);
     setInitialLoading(true);
