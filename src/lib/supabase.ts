@@ -99,9 +99,39 @@ export async function signInWithGoogle() {
     return;
   }
 
-  // On native mobile (Android Chrome Custom Tabs / iOS ASWebAuthenticationSession),
-  // use a single clean in-app OAuth sheet so users pick their account ONCE and never
-  // hit Play App Signing Quantum-ready (beta) Credential Manager [16] double-prompts.
+  // Android True Native Google Sign-In (Credential Manager -> device Google accounts -> Supabase signInWithIdToken)
+  if (Capacitor.getPlatform() === 'android') {
+    try {
+      const result = await NativeGoogleAuth.signIn({
+        serverClientId: GOOGLE_WEB_CLIENT_ID,
+      });
+      if (result?.idToken) {
+        notifyAuthLoading(true);
+        try {
+          clearAuthTokenCache();
+          const { data, error } = await supabase.auth.signInWithIdToken({
+            provider: 'google',
+            token: result.idToken,
+          });
+          if (error) throw error;
+          setCachedAuthToken(data.session?.access_token ?? null);
+          return;
+        } catch (tokenErr) {
+          notifyAuthLoading(false);
+          throw tokenErr;
+        }
+      }
+    } catch (err: any) {
+      notifyAuthLoading(false);
+      const errCode = String(err?.code || '');
+      // Do not open fallback if user deliberately closed/cancelled the native account picker
+      if (errCode === 'CANCELED' || errCode === '12501' || errCode === '16') {
+        return;
+      }
+      console.warn('[Auth] Native Google Sign-In unavailable, falling back to in-app Custom Tabs:', errCode, err?.message || err);
+    }
+  }
+
   if (Capacitor.isNativePlatform()) {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
