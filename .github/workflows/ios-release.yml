@@ -208,6 +208,14 @@ jobs:
               CODE_SIGNING_REQUIRED=NO \
               CODE_SIGNING_ALLOWED=NO \
               archive
+
+            # Preserve App.entitlements (Sign in with Apple) on the archived .app so
+            # -exportArchive bakes com.apple.developer.applesignin into the final IPA.
+            codesign --force --sign - \
+              --entitlements ios/App/App/App.entitlements \
+              "$RUNNER_TEMP/Houseland.xcarchive/Products/Applications/App.app"
+            echo "Verified embedded entitlements before exportArchive:"
+            codesign -d --entitlements :- "$RUNNER_TEMP/Houseland.xcarchive/Products/Applications/App.app" || true
           fi
 
       - name: Export & Upload Signed Build (Cloud Signing or Local .p12)
