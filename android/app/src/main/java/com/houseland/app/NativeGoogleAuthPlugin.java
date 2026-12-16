@@ -2,14 +2,12 @@ package com.houseland.app;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
-import android.content.pm.Signature;
+import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
 import android.os.CancellationSignal;
-import java.security.MessageDigest;
 import androidx.annotation.NonNull;
+import androidx.browser.customtabs.CustomTabColorSchemeParams;
+import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.core.content.ContextCompat;
 import androidx.credentials.ClearCredentialStateRequest;
 import androidx.credentials.Credential;
@@ -34,31 +32,6 @@ public class NativeGoogleAuthPlugin extends Plugin {
     // Web OAuth Client ID (project 93973793216) — used as serverClientId to mint ID token for Supabase GoTrue
     private static final String DEFAULT_WEB_CLIENT_ID =
         "93973793216-5e8m441difv3141tj42dlko7qr49oumo.apps.googleusercontent.com";
-
-    private String getRuntimeSha1(Activity activity) {
-        try {
-            PackageManager pm = activity.getPackageManager();
-            Signature[] sigs;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                PackageInfo info = pm.getPackageInfo(activity.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
-                sigs = info.signingInfo != null ? info.signingInfo.getApkContentsSigners() : null;
-            } else {
-                PackageInfo info = pm.getPackageInfo(activity.getPackageName(), PackageManager.GET_SIGNATURES);
-                sigs = info.signatures;
-            }
-            if (sigs == null || sigs.length == 0) return "NONE";
-            MessageDigest md = MessageDigest.getInstance("SHA-1");
-            byte[] digest = md.digest(sigs[0].toByteArray());
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < digest.length; i++) {
-                if (i > 0) sb.append(':');
-                sb.append(String.format("%02X", digest[i]));
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return "ERR:" + e.getMessage();
-        }
-    }
 
     @PluginMethod
     public void signIn(PluginCall call) {
@@ -130,9 +103,8 @@ public class NativeGoogleAuthPlugin extends Plugin {
                             if (genuineUserCancel) {
                                 call.reject("User canceled sign-in", "CANCELED");
                             } else {
-                                String sha1 = getRuntimeSha1(activity);
                                 call.reject(
-                                    "Google Sign-In (" + e.getClass().getSimpleName() + "): " + msg + " | SHA1: " + sha1,
+                                    "Google Sign-In (" + e.getClass().getSimpleName() + "): " + msg,
                                     e.getType()
                                 );
                             }
@@ -157,14 +129,30 @@ public class NativeGoogleAuthPlugin extends Plugin {
             call.reject("Activity unavailable");
             return;
         }
-        try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            activity.startActivity(intent);
-            call.resolve();
-        } catch (Exception e) {
-            call.reject("Failed to open URL: " + e.getMessage());
-        }
+        Uri uri = Uri.parse(url.trim());
+        activity.runOnUiThread(() -> {
+            try {
+                CustomTabColorSchemeParams colorParams = new CustomTabColorSchemeParams.Builder()
+                    .setToolbarColor(Color.parseColor("#060d1f"))
+                    .setNavigationBarColor(Color.parseColor("#060d1f"))
+                    .build();
+                CustomTabsIntent customTabsIntent = new CustomTabsIntent.Builder()
+                    .setDefaultColorSchemeParams(colorParams)
+                    .setShowTitle(true)
+                    .build();
+                customTabsIntent.launchUrl(activity, uri);
+                call.resolve();
+            } catch (Exception e) {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    activity.startActivity(intent);
+                    call.resolve();
+                } catch (Exception fallbackErr) {
+                    call.reject("Failed to open URL: " + fallbackErr.getMessage());
+                }
+            }
+        });
     }
 
     @PluginMethod
