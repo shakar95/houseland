@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Home, Loader2, Lock, LogIn, User, X } from 'lucide-react';
+import { Loader2, Lock, LogIn, User, X } from 'lucide-react';
 import { getAccessToken, isAppleSignInSupported, signInWithApple, signInWithGoogle, signInWithPassword } from '@/lib/supabase';
 import { getAuthErrorKey, getAuthErrorRaw } from '@/lib/authErrors';
 import { useAuth } from '@/context/AuthContext';
@@ -125,9 +125,11 @@ export function SignInModal({ open, onClose, onSuccess }: SignInModalProps) {
         </button>
 
         <div className="flex flex-col items-center pt-2 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-gold-400 to-gold-600 text-royal-950 shadow-lg shadow-gold-500/30 ring-4 ring-gold-500/20">
-            <Home className="h-8 w-8" strokeWidth={2.25} />
-          </div>
+          <img
+            src="/logo.png"
+            alt={APP_NAME}
+            className="h-18 w-18 rounded-2xl object-cover shadow-lg shadow-gold-500/25 ring-2 ring-gold-500/40"
+          />
           <p className="mt-3 font-display text-xl font-bold text-gold-300 sm:text-2xl">{APP_NAME}</p>
           <p className="text-[11px] text-royal-400">{t.common.sulaymaniyah}</p>
         </div>

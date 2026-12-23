@@ -1,5 +1,5 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Menu, X, Home } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -37,9 +37,11 @@ export function Header() {
     <header className="sticky top-0 z-50 border-b border-royal-800/80 bg-royal-950/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4">
         <Link to="/" onClick={handleLogoClick} className="flex items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-gold-400 to-gold-600 text-royal-950">
-            <Home className="h-5 w-5" />
-          </div>
+          <img
+            src="/logo.png"
+            alt={APP_NAME}
+            className="h-11 w-11 shrink-0 rounded-xl object-cover border border-gold-500/35 shadow-md shadow-gold-500/20"
+          />
           <div>
             <span className="font-display text-xl font-bold tracking-wide text-gold-300 sm:text-2xl">{APP_NAME}</span>
             <p className="text-xs text-royal-400">{t.common.sulaymaniyah}</p>

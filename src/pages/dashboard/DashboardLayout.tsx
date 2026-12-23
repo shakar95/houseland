@@ -106,9 +106,11 @@ export function DashboardLayout() {
           {/* Header & Logo */}
           <div className="flex items-center justify-between border-b border-royal-800/80 pb-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-royal-950 shadow-md shadow-gold-500/20">
-                <Building2 className="h-5 w-5" />
-              </div>
+              <img
+                src="/logo.png"
+                alt="Houseland"
+                className="h-9 w-9 shrink-0 rounded-xl object-cover border border-gold-500/35 shadow-md shadow-gold-500/20"
+              />
               <div>
                 <h2 className="font-display text-base font-bold text-white tracking-wide">Houseland</h2>
                 <p className="text-[10px] font-medium text-gold-400/90">{tr('بەڕێوەبردنی گشتی', 'الإدارة العامة', 'General Management')}</p>
