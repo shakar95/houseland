@@ -46,8 +46,8 @@ export function AboutPage() {
                   href={`tel:${agency.phonePrimary}`}
                   className="inline-flex items-center gap-2 rounded-xl border border-gold-500/35 bg-gold-500/15 px-3.5 py-2 text-xs font-mono font-bold text-gold-300 hover:bg-gold-500/25 transition dir-ltr"
                 >
-                  <Phone className="h-3.5 w-3.5" />
-                  <span>{agency.phonePrimary}</span>
+                  <Phone className="h-3.5 w-3.5 shrink-0" />
+                  <span dir="ltr" className="dir-ltr">{agency.phonePrimary}</span>
                 </a>
               )}
               {agency?.phoneSecondary && (
@@ -55,8 +55,8 @@ export function AboutPage() {
                   href={`tel:${agency.phoneSecondary}`}
                   className="inline-flex items-center gap-2 rounded-xl border border-gold-500/30 bg-gold-500/10 px-3.5 py-2 text-xs font-mono font-bold text-gold-300 hover:bg-gold-500/20 transition dir-ltr"
                 >
-                  <Phone className="h-3.5 w-3.5" />
-                  <span>{agency.phoneSecondary}</span>
+                  <Phone className="h-3.5 w-3.5 shrink-0" />
+                  <span dir="ltr" className="dir-ltr">{agency.phoneSecondary}</span>
                 </a>
               )}
               {agency?.whatsapp && (
@@ -66,8 +66,8 @@ export function AboutPage() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 transition"
                 >
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  <span className="dir-ltr">{agency.whatsapp}</span>
+                  <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span dir="ltr" className="dir-ltr">{agency.whatsapp}</span>
                 </a>
               )}
               {agency?.email && (
@@ -75,8 +75,8 @@ export function AboutPage() {
                   href={`mailto:${agency.email}`}
                   className="inline-flex items-center gap-2 rounded-xl border border-royal-700 bg-royal-900/70 px-3.5 py-2 text-xs font-medium text-royal-200 hover:border-gold-500/40 hover:text-gold-300 transition dir-ltr"
                 >
-                  <Mail className="h-3.5 w-3.5 text-gold-400" />
-                  <span>{agency.email}</span>
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-gold-400" />
+                  <span dir="ltr" className="dir-ltr">{agency.email}</span>
                 </a>
               )}
               {agency?.address && (
@@ -109,8 +109,8 @@ export function AboutPage() {
                 href={`tel:${s.phoneNumber}`}
                 className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-gold-500/30 bg-gold-500/10 px-3 py-1.5 text-xs font-mono font-bold text-gold-300 hover:bg-gold-500/20 transition dir-ltr"
               >
-                <Phone className="h-3.5 w-3.5" />
-                {s.phoneNumber}
+                <Phone className="h-3.5 w-3.5 shrink-0" />
+                <span dir="ltr" className="dir-ltr">{s.phoneNumber}</span>
               </a>
             )}
           </div>

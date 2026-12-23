@@ -1439,3 +1439,10 @@ html.is-native *::-webkit-scrollbar {
   }
 }
 
+/* Force Left-to-Right direction for phone numbers, emails, codes & numeric inputs in RTL locales */
+.dir-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+
